@@ -637,9 +637,10 @@ class AISTMA_Story_Generator {
 			}
 		}
 
-		// Set featured image from first image in content (Master API already processes images)
+		// Set featured image from content (Master API already processes images), then
+		// take that photo out of the body so it does not appear twice.
 		if ( $post_id ) {
-			$this->set_featured_image_from_content( $post_id, $content );
+			$this->move_first_image_to_featured( $post_id, $content );
 		}
 
 		// Add tags to the post if provided
@@ -1233,6 +1234,36 @@ class AISTMA_Story_Generator {
 		}
 
 		return $upload;
+	}
+
+	/**
+	 * Use the first usable body image as the featured image and remove it from the body.
+	 *
+	 * @param  int    $post_id The post ID.
+	 * @param  string $content The post content.
+	 * @return void
+	 */
+	private function move_first_image_to_featured( $post_id, $content ) {
+		foreach ( $this->extract_all_image_urls( $content ) as $image_url ) {
+			if ( $this->set_featured_image_from_url( $post_id, $image_url ) ) {
+				wp_update_post( array(
+					'ID'           => $post_id,
+					'post_content' => $this->remove_image_from_content( $content, $image_url ),
+				) );
+				return;
+			}
+		}
+	}
+
+	/**
+	 * Remove every img tag that shows the given URL.
+	 *
+	 * @param  string $content   The post content.
+	 * @param  string $image_url The image URL as written in the content.
+	 * @return string
+	 */
+	private function remove_image_from_content( $content, $image_url ) {
+		return preg_replace( '/<img\b[^>]*\bsrc=(["\'])' . preg_quote( $image_url, '/' ) . '\1[^>]*>/i', '', $content );
 	}
 
 	/**
