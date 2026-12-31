@@ -83,7 +83,18 @@ if ( $has_valid_accounts ) :
 		$minutes   = floor( ( $time_diff % ( 60 * 60 ) ) / 60 );
 
 		$formatted_countdown = sprintf( '%dd %dh %dm', $days, $hours, $minutes );
-		$formatted_datetime  = date_i18n( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), $next_event );
+		// wp_date() converts to the site's timezone; T labels it.
+		$formatted_datetime  = wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ) . ' T', $next_event );
+
+		// The prompts the scheduled run will use, matching the generator's own filter.
+		$aistma_settings  = json_decode( get_option( 'aistma_prompts', '' ), true );
+		$aistma_scheduled = array_filter(
+			$aistma_settings['prompts'] ?? array(),
+			function ( $prompt ) {
+				return ! ( isset( $prompt['active'] ) && 0 === $prompt['active'] ) && ! empty( $prompt['text'] ) && ! empty( $prompt['prompt_id'] );
+			}
+		);
+		$aistma_targets   = \exedotcom\aistorymaker\AISTMA_Admin::get_social_share_targets();
 		?>
 		<div style="margin-top:10px;">
 			<strong>
@@ -93,7 +104,37 @@ if ( $has_valid_accounts ) :
 					<span style="color: #d98500;"><strong><?php echo esc_html__( 'Currently generating stories... Please recheck in 10 minutes.', 'ai-story-maker' ); ?></strong></span>
 				<?php endif; ?>
 			</strong>
+			<?php if ( $aistma_scheduled ) : ?>
+				<ul style="list-style: disc; margin-left: 20px;">
+					<?php foreach ( $aistma_scheduled as $aistma_prompt ) : ?>
+						<li>
+							<?php echo esc_html( wp_trim_words( $aistma_prompt['text'], 12 ) ); ?>:
+							<strong>
+								<?php
+								if ( empty( $aistma_prompt['auto_publish'] ) ) {
+									esc_html_e( 'saved as draft', 'ai-story-maker' );
+								} elseif ( $aistma_targets ) {
+									/* translators: %s: social accounts the story will be shared to. */
+									echo esc_html( sprintf( __( 'published live and shared to %s', 'ai-story-maker' ), implode( ', ', $aistma_targets ) ) );
+								} else {
+									esc_html_e( 'published live', 'ai-story-maker' );
+								}
+								?>
+							</strong>
+						</li>
+					<?php endforeach; ?>
+				</ul>
+			<?php else : ?>
+				<p><?php esc_html_e( 'No active prompts, so this run will not create any story.', 'ai-story-maker' ); ?></p>
+			<?php endif; ?>
 		</div>
+		<?php
+	} else {
+		?>
+		<p style="margin-top:10px;">
+			<?php esc_html_e( 'Scheduled generation is off.', 'ai-story-maker' ); ?>
+			<a href="<?php echo esc_url( admin_url( 'admin.php?page=aistma-settings&tab=settings' ) ); ?>"><?php esc_html_e( 'Turn it on in Settings', 'ai-story-maker' ); ?></a>
+		</p>
 		<?php
 	}
 	?>
