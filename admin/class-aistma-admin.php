@@ -453,7 +453,7 @@ class AISTMA_Admin {
 			'aistma-posts-page-button',
 			AISTMA_URL . 'admin/js/posts-page-button.js',
 			array(),
-			AISTMA_VERSION,
+			filemtime( AISTMA_PATH . 'admin/js/posts-page-button.js' ),
 			true
 		);
 
@@ -1003,7 +1003,15 @@ class AISTMA_Admin {
 		$validation = $this->validate_complete_setup_for_generation();
 
 		if ( $validation['valid'] ) {
+			$confirm = ( new AISTMA_Story_Generator() )->batch_confirmation();
+			if ( '' === $confirm ) {
+				wp_send_json_error( array(
+					'tab'    => 'prompts',
+					'notice' => 'prompts_required',
+				) );
+			}
 			wp_send_json_success( array(
+				'confirm' => $confirm,
 				'message' => $validation['message'],
 				'type' => $validation['type']
 			) );
@@ -1586,7 +1594,8 @@ class AISTMA_Admin {
 				'category' => $prompt_data['category'],
 				'photos' => isset( $prompt_data['photos'] ) ? absint( $prompt_data['photos'] ) : 1,
 				'length' => absint( $prompt_data['length'] ?? 500 ),
-				'active' => true,
+				// Inactive: a setup prompt must not join batch or scheduled runs.
+				'active' => 0,
 				'auto_publish' => false,
 			);
 
@@ -2019,7 +2028,7 @@ class AISTMA_Admin {
 	 * @return bool True if enrolled, false otherwise.
 	 */
 	private function auto_enroll_free_package( $admin_email ) {
-		$domain = sanitize_text_field( wp_unslash( $_SERVER['HTTP_HOST'] ?? wp_parse_url( home_url(), PHP_URL_HOST ) ) );
+		$domain = aistma_get_site_domain();
 		$gateway_url = defined( 'AISTMA_MASTER_API' ) ? AISTMA_MASTER_API : 'https://www.storymakerplugin.com';
 		$endpoint = trailingslashit( $gateway_url ) . 'wp-json/exaig/v1/wizard-enroll-free';
 
@@ -2072,7 +2081,7 @@ class AISTMA_Admin {
 			return;
 		}
 
-		$domain = sanitize_text_field( wp_unslash( $_SERVER['HTTP_HOST'] ?? wp_parse_url( home_url(), PHP_URL_HOST ) ) );
+		$domain = aistma_get_site_domain();
 
 		$gateway_url = defined( 'AISTMA_MASTER_API' ) ? AISTMA_MASTER_API : 'https://www.storymakerplugin.com';
 		$endpoint = trailingslashit( $gateway_url ) . 'wp-json/exaig/v1/ensure-startup-credits';

@@ -135,6 +135,11 @@ Yes, exactly the same as every other generation method. Ability-invoked generati
 
 == Changelog ==
 
+= 2.3.7 (unreleased) =
+* **FIX: Unticked prompts no longer run** - prompts you had unticked in the prompt editor were still generated, and used credits. They are now skipped.
+* **Generate AI Stories asks before spending credits** - it shows the story count, cost and credits left, and stops when credits run out. Prompts saved during setup start unticked.
+* **FIX: Scheduled stories from a server cron job** - command-line runs now send the site address, and a failed run no longer stops the schedule. If your schedule has already stopped, switch it Off and then back on in Settings.
+
 = 2.3.6 =
 * **FIX: Settings page now uses an explicit Save button** — fields no longer auto-save on change; the Save button is disabled until a value is edited, then re-disables after a successful save.
 * **Attribution settings locked for free plan** — both attribution checkboxes are checked and disabled for free-plan users; paid users can toggle them freely.

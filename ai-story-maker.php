@@ -90,7 +90,7 @@ add_action(
 		}
 		try {
 			$story_generator = new AISTMA_Story_Generator();
-			$result = $story_generator->generate_ai_stories_with_lock( true );
+			$result = $story_generator->generate_ai_stories_with_lock();
 			
 			if ( $result['success'] ) {
 				wp_send_json_success( array( 'message' => $result['message'] ) );
@@ -227,6 +227,19 @@ function aistma_get_master_url(string $path = ''): string {
 function aistma_get_api_url(string $path = ''): string {
     $base_url = defined('AISTMA_MASTER_API') ? AISTMA_MASTER_API : 'https://www.storymakerplugin.com';
     return rtrim($base_url, '/') . '/' . ltrim($path, '/');
+}
+/**
+ * The site's host, with its port if it has one, as the gateway knows it.
+ * Command-line runs (server cron, WP-CLI) have no HTTP_HOST.
+ *
+ * @return string
+ */
+function aistma_get_site_domain(): string {
+	if ( ! empty( $_SERVER['HTTP_HOST'] ) ) {
+		return sanitize_text_field( wp_unslash( $_SERVER['HTTP_HOST'] ) );
+	}
+	$port = wp_parse_url( home_url(), PHP_URL_PORT );
+	return wp_parse_url( home_url(), PHP_URL_HOST ) . ( $port ? ':' . $port : '' );
 }
 function aistma_get_instructions_url(): string {
     $default_url = aistma_get_api_url('wp-json/exaig/v1/aistma-general-instructions');

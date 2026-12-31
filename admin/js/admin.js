@@ -187,17 +187,9 @@ document.addEventListener("DOMContentLoaded", function() {
     if (document.getElementById("aistma-generate-stories-button"))
         document.getElementById("aistma-generate-stories-button").addEventListener("click", function(e) {
             e.preventDefault();
-            
-            // Check if button has validation enabled
-            const validateAccounts = this.getAttribute('data-validate-accounts') === 'true';
-            
-            if (validateAccounts) {
-                // First validate accounts before proceeding
-                validateAccountsBeforeGeneration(this);
-            } else {
-                // Proceed with generation directly
-                proceedWithGeneration(this);
-            }
+
+            // Checks the setup and asks for confirmation before generating.
+            validateAccountsBeforeGeneration(this);
         });
 
     function validateAccountsBeforeGeneration(button) {
@@ -220,8 +212,12 @@ document.addEventListener("DOMContentLoaded", function() {
         .then(response => response.json())
         .then(data => {
             if (data.success) {
-                // Setup is valid, proceed with generation
-                proceedWithGeneration(button);
+                // Nothing is generated unless the cost is confirmed.
+                button.disabled = false;
+                button.innerHTML = originalCaption;
+                if (window.confirm(data.data.confirm)) {
+                    proceedWithGeneration(button);
+                }
             } else {
                 // Setup not valid, redirect to appropriate tab and show notice
                 const tab = data.data.tab;
@@ -260,7 +256,8 @@ document.addEventListener("DOMContentLoaded", function() {
             .then(response => {
                 if (!response.ok) {
                     return response.text().then(text => {
-                        throw new Error(text)
+                        // A long run can outlast the web server while still generating.
+                throw new Error(response.status >= 500 ? 'The server stopped waiting. Stories may still be generating: check Posts before trying again.' : text)
                     });
                 }
                 return response.json();
