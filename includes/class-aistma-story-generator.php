@@ -1829,6 +1829,7 @@ class AISTMA_Story_Generator {
 				$prompt_data = array(
 					'text'     => $prompt_text,
 					'category' => get_post_meta( $prompt_id, '_aistma_category', true ),
+					'photos'   => 1,
 				);
 			} else {
 				// Load from wizard prompts in settings
@@ -1842,6 +1843,7 @@ class AISTMA_Story_Generator {
 							'text'     => isset( $p['text'] ) ? $p['text'] : '',
 							'category' => isset( $p['category'] ) ? $p['category'] : '',
 							'length'   => isset( $p['length'] ) ? absint( $p['length'] ) : 0,
+							'photos'   => isset( $p['photos'] ) ? absint( $p['photos'] ) : 1,
 						);
 						break;
 					}

@@ -189,7 +189,9 @@ class AISTMA_Weekly_Scheduler {
 		// Check if 7 days have passed since last generation
 		$last_generated_time = absint( $last_generated );
 		$time_since_last      = time() - $last_generated_time;
-		$seven_days_in_seconds = 7 * DAY_IN_SECONDS;
+		// The daily run is never exactly on time, and the stamp is taken after
+		// generation, so allow half a day or "weekly" slips to every eighth day.
+		$seven_days_in_seconds = 7 * DAY_IN_SECONDS - 12 * HOUR_IN_SECONDS;
 
 		return $time_since_last >= $seven_days_in_seconds;
 	}
