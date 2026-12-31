@@ -453,7 +453,7 @@ class AISTMA_Admin {
 			'aistma-posts-page-button',
 			AISTMA_URL . 'admin/js/posts-page-button.js',
 			array(),
-			AISTMA_VERSION,
+			filemtime( AISTMA_PATH . 'admin/js/posts-page-button.js' ),
 			true
 		);
 
