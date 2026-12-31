@@ -109,8 +109,52 @@ class AISTMA_Admin {
 		add_action( 'wp_ajax_aistma_log_wizard_escape', array( $this, 'aistma_log_wizard_escape' ) );
 		add_action( 'wp_ajax_aistma_mark_wizard_shown_today', array( $this, 'aistma_mark_wizard_shown_today' ) );
 
+		add_action( 'admin_init', array( $this, 'aistma_handle_setup_notice' ) );
+		add_action( 'admin_notices', array( $this, 'aistma_render_setup_notice' ) );
+
 		// Initialize social media bulk actions
 		$this->init_social_media_bulk_actions();
+	}
+
+	/**
+	 * Clear the activation notice when setup is opened or the notice dismissed.
+	 *
+	 * @return void
+	 */
+	public function aistma_handle_setup_notice() {
+		if ( ! current_user_can( 'manage_options' ) ) {
+			return;
+		}
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Opening setup only hides a notice.
+		if ( isset( $_GET['aistma_setup'] ) ) {
+			delete_option( 'aistma_setup_notice' );
+		}
+		if ( isset( $_GET['aistma_dismiss_setup'] ) && check_admin_referer( 'aistma_dismiss_setup' ) ) {
+			delete_option( 'aistma_setup_notice' );
+			wp_safe_redirect( remove_query_arg( array( 'aistma_dismiss_setup', '_wpnonce' ) ) );
+			exit;
+		}
+	}
+
+	/**
+	 * Invite the administrator to set the plugin up after activation.
+	 *
+	 * @return void
+	 */
+	public function aistma_render_setup_notice() {
+		$screen = get_current_screen();
+		if ( ! get_option( 'aistma_setup_notice' ) || ! current_user_can( 'manage_options' ) || ! $screen
+			|| ! in_array( $screen->id, array( 'plugins', 'dashboard', 'toplevel_page_aistma-settings' ), true ) ) {
+			return;
+		}
+		printf(
+			'<div class="notice notice-info"><p>%s</p><p><a class="button button-primary" href="%s">%s</a> <a href="%s">%s</a></p></div>',
+			esc_html__( 'AI Story Maker is ready. Set up your first story: it is saved as a draft until you publish it.', 'ai-story-maker' ),
+			esc_url( admin_url( 'admin.php?page=aistma-settings&aistma_setup=1' ) ),
+			esc_html__( 'Get started', 'ai-story-maker' ),
+			esc_url( wp_nonce_url( add_query_arg( 'aistma_dismiss_setup', '1' ), 'aistma_dismiss_setup' ) ),
+			esc_html__( 'Dismiss', 'ai-story-maker' )
+		);
 	}
 
 	/**
@@ -192,11 +236,16 @@ class AISTMA_Admin {
 				'postsPageUrl'    => admin_url( 'edit.php' ),
 				'draftSavedNotice' => __( 'Your story draft was saved — find it in Posts → All Posts.', 'ai-story-maker' ),
 				'viewDrafts'        => __( 'View Posts', 'ai-story-maker' ),
-				'siteContext'       => esc_js( AISTMA_Activation_Wizard::build_site_context() ),
+				'siteContext'       => wp_specialchars_decode( AISTMA_Activation_Wizard::build_site_context(), ENT_QUOTES ),
+				// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only opens the setup modal.
+				'openSetup'         => isset( $_GET['aistma_setup'] ) ? '1' : '0',
+				'siteFilled'        => __( 'Filled from your site title and tagline. Edit it to describe what your site is about.', 'ai-story-maker' ),
+				'siteEmpty'         => __( 'Your site has no title or tagline to use. Type a short description instead.', 'ai-story-maker' ),
+				'promptRequired'    => __( 'The prompt is empty. Write what the story should be about.', 'ai-story-maker' ),
 				'sitePromptNonce'   => wp_create_nonce( 'aistma_site_prompt_nonce' ),
 				'enterSiteDescription' => __( 'Please describe your site first.', 'ai-story-maker' ),
 				'generatingPrompt'  => __( 'Building your prompt…', 'ai-story-maker' ),
-				'promptReady'       => __( 'Your custom prompt is ready — click Generate Post Now on the highlighted card.', 'ai-story-maker' ),
+				'promptReady'       => __( 'Your prompt is ready. Review it before generating.', 'ai-story-maker' ),
 				'generatePostNow'   => __( 'Generate Post Now', 'ai-story-maker' ),
 				'redirectAfterSave' => true,
 			) );
@@ -1414,6 +1463,11 @@ class AISTMA_Admin {
 				}
 			}
 
+			// What the user reviewed and edited before generating.
+			$prompt_text = isset( $_POST['prompt_text'] ) ? trim( sanitize_textarea_field( wp_unslash( $_POST['prompt_text'] ) ) ) : '';
+			$category    = isset( $_POST['category'] ) ? trim( sanitize_text_field( wp_unslash( $_POST['category'] ) ) ) : '';
+			$length      = isset( $_POST['length'] ) ? absint( $_POST['length'] ) : 0;
+
 			// Get default settings from plugin options
 			$raw_settings = get_option( 'aistma_prompts', '' );
 			$settings = json_decode( $raw_settings, true );
@@ -1422,10 +1476,11 @@ class AISTMA_Admin {
 			// Format the selected prompt to match system prompt structure
 			$prompt_for_generation = array(
 				'prompt_id' => $prompt_id,
-				'text' => $selected_prompt['description'],
-				'category' => $selected_prompt['category'],
+				'text' => '' !== $prompt_text ? $prompt_text : ( $selected_prompt['text'] ?? $selected_prompt['description'] ),
+				'category' => '' !== $category ? $category : $selected_prompt['category'],
 				'active' => 1,
 				'photos' => isset( $selected_prompt['photos'] ) ? absint( $selected_prompt['photos'] ) : 1,
+				'length' => in_array( $length, array( 300, 500, 800 ), true ) ? $length : 500,
 			);
 
 			// Save the selected prompt to user prompts
@@ -1457,7 +1512,7 @@ class AISTMA_Admin {
 					'post_id' => $post_id,
 					'prompt_id' => $prompt_id,
 					'title' => wp_specialchars_decode( get_the_title( $post_id ) ),
-					'excerpt' => wp_trim_words( get_the_content( '', false, $post_id ), 30 ),
+					'content' => wp_kses_post( get_post_field( 'post_content', $post_id ) ),
 					'featured_image_url' => get_the_post_thumbnail_url( $post_id ) ?: '',
 					'credits_remaining' => $credits_remaining,
 				) );
@@ -1494,11 +1549,17 @@ class AISTMA_Admin {
 			$prompts = array();
 		}
 
-		// Check if prompt already exists
+		// Keep an existing prompt in step with what the user just reviewed.
 		$exists = false;
-		foreach ( $prompts as $p ) {
+		foreach ( $prompts as $i => $p ) {
 			if ( isset( $p['prompt_id'] ) && $p['prompt_id'] === $prompt_id ) {
-				$exists = true;
+				$exists  = true;
+				$updated = array_merge( $p, array_intersect_key( $prompt_data, array_flip( array( 'text', 'category', 'length' ) ) ) );
+				if ( $updated !== $p ) {
+					$prompts[ $i ]       = $updated;
+					$settings['prompts'] = $prompts;
+					update_option( 'aistma_prompts', wp_json_encode( $settings ) );
+				}
 				break;
 			}
 		}
@@ -1510,6 +1571,7 @@ class AISTMA_Admin {
 				'text' => $prompt_data['text'],
 				'category' => $prompt_data['category'],
 				'photos' => isset( $prompt_data['photos'] ) ? absint( $prompt_data['photos'] ) : 1,
+				'length' => absint( $prompt_data['length'] ?? 500 ),
 				'active' => true,
 				'auto_publish' => false,
 			);
@@ -1737,7 +1799,7 @@ class AISTMA_Admin {
 
 		try {
 			$user_id   = get_current_user_id();
-			$prompt_id = isset( $_POST['prompt_id'] ) ? absint( $_POST['prompt_id'] ) : 0;
+			$prompt_id = isset( $_POST['prompt_id'] ) ? sanitize_key( wp_unslash( $_POST['prompt_id'] ) ) : '';
 
 			if ( ! $prompt_id ) {
 				wp_send_json_error( array( 'message' => __( 'Invalid prompt ID.', 'ai-story-maker' ) ) );

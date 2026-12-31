@@ -83,13 +83,24 @@
 
 			// Prompt card selection - triggers generation directly
 			this.$cards.on('click', function () {
-				self.selectAndGenerate($(this));
+				self.review($(this));
 			});
 
 			// Select button within card - triggers generation directly
 			this.$modal.on('click', '.aistma-select-prompt', function (e) {
 				e.stopPropagation();
-				self.selectAndGenerate($(this).closest('.aistma-prompt-card'));
+				self.review($(this).closest('.aistma-prompt-card'));
+			});
+
+			this.$modal.on('click', '.aistma-review-back', function () {
+				self.showStep(false);
+			});
+			this.$modal.on('click', '.aistma-review-generate', function () {
+				if (!$('#aistma-review-text').val().trim()) {
+					alert(aistmaWizardL10n.promptRequired);
+					return;
+				}
+				self.generate();
 			});
 
 			// Don't show again checkbox
@@ -106,7 +117,14 @@
 			// (title + tagline + homepage SEO meta description, built server-side).
 			$('#aistma-fetch-site-meta').on('click', function () {
 				const context = aistmaWizardL10n.siteContext || '';
-				$('#aistma-site-topic').val( context ).trigger('focus');
+				const $status = $('#aistma-site-prompt-status');
+				if (context) {
+					$('#aistma-site-topic').val( context ).trigger('focus');
+					$status.text(aistmaWizardL10n.siteFilled).show();
+				} else {
+					$('#aistma-site-topic').trigger('focus');
+					$status.text(aistmaWizardL10n.siteEmpty).show();
+				}
 			});
 
 			// Site-topic: generate a custom prompt from the user's site description
@@ -155,19 +173,21 @@
 								'</div>' +
 								'<div class="aistma-prompt-card-footer">' +
 									'<button type="button" class="aistma-select-prompt button button-primary">' +
-									(aistmaWizardL10n.generatePostNow || 'Generate Post Now') +
+									(aistmaWizardL10n.reviewPrompt || 'Review prompt') +
 									'</button>' +
 								'</div>' +
 								'</div>'
 							);
 
 							// Prepend into the existing grid; CSS order:-1 on the card places it first
+							$card.attr({ 'data-text': p.text, 'data-category': p.category, 'data-length': 500 });
 							$('.aistma-prompts-grid').prepend($card);
-							$card.on('click', function () { self.selectAndGenerate($card); });
+							$card.on('click', function () { self.review($card); });
 							$card.find('.aistma-select-prompt').on('click', function (e) {
 								e.stopPropagation();
-								self.selectAndGenerate($card);
+								self.review($card);
 							});
+							self.review($card);
 
 							$status.html('✅ ' + (aistmaWizardL10n.promptReady || 'Your custom prompt is ready — click Generate Post Now on the highlighted card.')).show();
 						} else {
@@ -185,9 +205,17 @@
 		},
 
 		/**
-		 * Select a prompt and generate immediately
+		 * Switch between choosing a prompt and reviewing it.
 		 */
-		selectAndGenerate: function ($card) {
+		showStep: function (reviewing) {
+			this.$modal.find('.aistma-site-topic-section, .aistma-or-divider, .aistma-wizard-body').toggle(!reviewing);
+			this.$modal.find('.aistma-review-step').toggle(reviewing);
+		},
+
+		/**
+		 * Show the chosen prompt for editing before anything is generated.
+		 */
+		review: function ($card) {
 			// Remove previous selection
 			this.$cards.removeClass('selected');
 
@@ -197,8 +225,10 @@
 			// Store selected prompt ID
 			this.selectedPromptId = $card.data('prompt-id');
 
-			// Trigger generation immediately
-			this.generate();
+			$('#aistma-review-text').val($card.attr('data-text'));
+			$('#aistma-review-category').val($card.attr('data-category'));
+			$('#aistma-review-length').val($card.attr('data-length') || '500');
+			this.showStep(true);
 		},
 
 		/**
@@ -224,6 +254,9 @@
 					action: 'aistma_wizard_generate',
 					nonce: aistmaWizardL10n.generateNonce,
 					prompt_id: this.selectedPromptId,
+					prompt_text: $('#aistma-review-text').val(),
+					category: $('#aistma-review-category').val(),
+					length: $('#aistma-review-length').val(),
 				},
 				success: function (response) {
 					if (response.success) {
@@ -326,6 +359,7 @@
 		show: function () {
 			// Mark as shown today BEFORE displaying (prevents showing again today)
 			this.markShownToday();
+			this.showStep(false);
 			this.$modal.fadeIn(200);
 		},
 	};
@@ -462,7 +496,9 @@
 
 			// Populate content
 			this.$title.text(postData.title || 'Untitled');
-			this.$excerpt.html(postData.excerpt || '');
+			this.$excerpt.html(postData.content || '');
+			this.$modal.find('#aistma-preview-excerpt-container').css({ maxHeight: '40vh', overflowY: 'auto' });
+			this.$excerpt.find('img').css({ maxWidth: '100%', height: 'auto' });
 			this.$creditsRemaining.text(postData.credits_remaining || 0);
 
 			// Show/hide image if available
@@ -690,6 +726,16 @@
 			e.preventDefault();
 			AistmaWizard.show();
 		});
+
+		$(document).on('click', '.aistma-get-started', function (e) {
+			e.preventDefault();
+			AistmaWizard.show();
+		});
+
+		if (typeof aistmaWizardL10n !== 'undefined' && aistmaWizardL10n.openSetup === '1') {
+			AistmaWizard.show();
+			return;
+		}
 
 		// Auto-show wizard if configured and not already shown today
 		if (typeof aistmaWizardL10n !== 'undefined' && aistmaWizardL10n.showWizard === '1') {

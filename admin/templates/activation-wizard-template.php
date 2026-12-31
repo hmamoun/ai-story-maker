@@ -46,7 +46,6 @@ if ( ! defined( 'ABSPATH' ) ) {
 					<input
 						type="text"
 						id="aistma-site-topic"
-						value="<?php echo esc_attr( $site_context ); ?>"
 						placeholder="<?php esc_attr_e( 'e.g. A blog about home gardening and urban farming', 'ai-story-maker' ); ?>"
 					/>
 					<button type="button" id="aistma-fetch-site-meta" class="aistma-ai-icon-btn" title="<?php esc_attr_e( 'Fill from WordPress site info', 'ai-story-maker' ); ?>" aria-label="<?php esc_attr_e( 'Fill from WordPress site info', 'ai-story-maker' ); ?>">
@@ -73,8 +72,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 				<?php
 				if ( ! empty( $prompts ) && is_array( $prompts ) ) {
 					foreach ( $prompts as $prompt ) {
+						$own = $saved_prompts[ $prompt['id'] ] ?? array();
 						?>
-						<div class="aistma-prompt-card" data-prompt-id="<?php echo esc_attr( $prompt['id'] ); ?>">
+						<div class="aistma-prompt-card" data-prompt-id="<?php echo esc_attr( $prompt['id'] ); ?>"
+							data-text="<?php echo esc_attr( $own['text'] ?? $prompt['description'] ); ?>"
+							data-category="<?php echo esc_attr( $own['category'] ?? $prompt['category'] ); ?>"
+							data-length="<?php echo esc_attr( $own['length'] ?? 500 ); ?>">
 							<div class="aistma-prompt-card-header">
 								<h3><?php echo esc_html( $prompt['name'] ); ?></h3>
 								<span class="aistma-prompt-category"><?php echo esc_html( $prompt['category'] ); ?></span>
@@ -87,7 +90,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 							</div>
 							<div class="aistma-prompt-card-footer">
 								<button type="button" class="aistma-select-prompt button button-primary">
-									<?php esc_html_e( 'Generate Post Now', 'ai-story-maker' ); ?>
+									<?php esc_html_e( 'Review prompt', 'ai-story-maker' ); ?>
 								</button>
 							</div>
 						</div>
@@ -96,6 +99,25 @@ if ( ! defined( 'ABSPATH' ) ) {
 				}
 				?>
 			</div>
+		</div>
+
+		<!-- Review step: nothing is generated or charged until the button below -->
+		<div class="aistma-review-step" style="display: none;">
+			<p><label for="aistma-review-text"><strong><?php esc_html_e( 'Prompt (you can edit it)', 'ai-story-maker' ); ?></strong></label><br />
+				<textarea id="aistma-review-text" rows="6" style="width:100%;"></textarea></p>
+			<p><label for="aistma-review-category"><strong><?php esc_html_e( 'Category', 'ai-story-maker' ); ?></strong></label>
+				<input type="text" id="aistma-review-category" />
+				&nbsp; <label for="aistma-review-length"><strong><?php esc_html_e( 'Length', 'ai-story-maker' ); ?></strong></label>
+				<select id="aistma-review-length">
+					<option value="300"><?php esc_html_e( 'Short, about 300 words', 'ai-story-maker' ); ?></option>
+					<option value="500"><?php esc_html_e( 'Medium, about 500 words', 'ai-story-maker' ); ?></option>
+					<option value="800"><?php esc_html_e( 'Long, about 800 words', 'ai-story-maker' ); ?></option>
+				</select></p>
+			<p><?php esc_html_e( 'Cost: 1 credit. The story is saved as a draft; nothing is published unless you choose Publish now after previewing it.', 'ai-story-maker' ); ?></p>
+			<p>
+				<button type="button" class="button aistma-review-back"><?php esc_html_e( 'Back', 'ai-story-maker' ); ?></button>
+				<button type="button" class="button button-primary aistma-review-generate"><?php esc_html_e( 'Generate draft (1 credit)', 'ai-story-maker' ); ?></button>
+			</p>
 		</div>
 
 		<!-- Loading State -->

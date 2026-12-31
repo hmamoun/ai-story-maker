@@ -17,6 +17,7 @@ if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
 // remove plugin options.
 // delete multiple options.
 $options = array(
+	'aistma_setup_notice',
 	'aistma_prompts',
 	'aistma_clear_log_cron',
 	'aistma_openai_api_key',

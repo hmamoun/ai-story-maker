@@ -234,7 +234,8 @@ class AISTMA_Activation_Wizard {
 	 */
 	public static function get_wizard_modal_html() {
 		$prompts      = self::get_default_prompts();
-		$site_context = self::build_site_context();
+		$saved         = json_decode( get_option( 'aistma_prompts', '{}' ), true );
+		$saved_prompts = array_column( $saved['prompts'] ?? array(), null, 'prompt_id' );
 		ob_start();
 		include AISTMA_PATH . 'admin/templates/activation-wizard-template.php';
 		return ob_get_clean();

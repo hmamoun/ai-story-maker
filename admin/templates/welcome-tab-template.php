@@ -20,6 +20,9 @@ if ( ! defined( 'ABSPATH' ) ) {
 <p>
 AI Story Maker crafts posts for you using the prompts you’ve saved — instantly with a click, or automatically on a schedule. It’s your hands-free content creator for consistent, engaging stories that boost your site’s visibility.</p>
 <h3>Getting Started</h3>
+<?php if ( current_user_can( 'edit_posts' ) ) : ?>
+	<p><button type="button" class="button button-primary button-large aistma-get-started"><?php esc_html_e( 'Get started', 'ai-story-maker' ); ?></button></p>
+<?php endif; ?>
 <ul>
 	<li>
 		<strong>1- <a href="?page=aistma-settings&tab=<?php echo esc_attr( self::TAB_AI_WRITER ); ?>">Accounts:</a></strong> Register for a plan <i> or </i> use your API keys [advanced users]
