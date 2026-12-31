@@ -243,7 +243,7 @@ class AISTMA_Abilities {
 		}
 
 		$gateway_url = aistma_get_api_url( 'wp-json/exaig/v1/improve-content' );
-		$domain      = sanitize_text_field( wp_unslash( $_SERVER['HTTP_HOST'] ?? '' ) );
+		$domain      = aistma_get_site_domain();
 
 		$payload = array(
 			'domain'        => $domain,
