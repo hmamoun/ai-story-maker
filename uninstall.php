@@ -25,6 +25,7 @@ $options = array(
 	'aistma_generate_story_cron',
 	'aistma_show_exedotcom_attribution',
 	'aistma_attribution_optin_checked',
+	'aistma_social_history',
 	'aistma_author_name',
 	'aistma_author_url',
 	'aistma_widget_activity_days',

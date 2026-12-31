@@ -179,7 +179,40 @@ $ajax_nonce = wp_create_nonce( 'aistma_social_media_settings' );
             <div class="aistma-settings-section">
                 <h3><?php esc_html_e( 'Recent Publishing Activity', 'ai-story-maker' ); ?></h3>
                 <div id="aistma-publishing-history">
-                    <p><?php esc_html_e( 'Publishing history will be displayed here once you start using social media integration.', 'ai-story-maker' ); ?></p>
+                    <?php $aistma_history = get_option( 'aistma_social_history', array() ); ?>
+                    <?php if ( empty( $aistma_history ) ) : ?>
+                        <p><?php esc_html_e( 'No stories have been shared yet.', 'ai-story-maker' ); ?></p>
+                    <?php else : ?>
+                        <table class="widefat striped">
+                            <thead>
+                                <tr>
+                                    <th><?php esc_html_e( 'Time', 'ai-story-maker' ); ?></th>
+                                    <th><?php esc_html_e( 'Story', 'ai-story-maker' ); ?></th>
+                                    <th><?php esc_html_e( 'Account', 'ai-story-maker' ); ?></th>
+                                    <th><?php esc_html_e( 'Status', 'ai-story-maker' ); ?></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <?php foreach ( $aistma_history as $aistma_share ) : ?>
+                                    <tr>
+                                        <td><?php echo esc_html( wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ) . ' T', $aistma_share['time'] ) ); ?></td>
+                                        <td><a href="<?php echo esc_url( (string) get_edit_post_link( $aistma_share['post_id'] ) ); ?>"><?php echo esc_html( $aistma_share['title'] ); ?></a></td>
+                                        <td><?php echo esc_html( ucfirst( $aistma_share['platform'] ) . ': ' . $aistma_share['account'] ); ?></td>
+                                        <td>
+                                            <?php if ( $aistma_share['success'] ) : ?>
+                                                <?php esc_html_e( 'Shared', 'ai-story-maker' ); ?>
+                                                <?php if ( $aistma_share['url'] ) : ?>
+                                                    <a href="<?php echo esc_url( $aistma_share['url'] ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'View post', 'ai-story-maker' ); ?></a>
+                                                <?php endif; ?>
+                                            <?php else : ?>
+                                                <?php esc_html_e( 'Failed:', 'ai-story-maker' ); ?> <?php echo esc_html( $aistma_share['message'] ); ?>
+                                            <?php endif; ?>
+                                        </td>
+                                    </tr>
+                                <?php endforeach; ?>
+                            </tbody>
+                        </table>
+                    <?php endif; ?>
                 </div>
             </div>
         </div>
