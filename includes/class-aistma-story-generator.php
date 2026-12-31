@@ -184,6 +184,11 @@ class AISTMA_Story_Generator {
 			);
 		}
 
+		if ( ! empty( $prompt['length'] ) ) {
+			/* translators: %d: target number of words. */
+			$the_prompt .= "\n\n" . sprintf( __( 'Aim for about %d words.', 'ai-story-maker' ), absint( $prompt['length'] ) );
+		}
+
 		// All generation goes through the master API (gateway).
 		$subscription_info = $this->get_subscription_info();
 		return $this->generate_story_via_master_api( $prompt_id, $prompt, $merged_settings, $the_prompt, $subscription_info );
@@ -1836,6 +1841,7 @@ class AISTMA_Story_Generator {
 						$prompt_data = array(
 							'text'     => isset( $p['text'] ) ? $p['text'] : '',
 							'category' => isset( $p['category'] ) ? $p['category'] : '',
+							'length'   => isset( $p['length'] ) ? absint( $p['length'] ) : 0,
 						);
 						break;
 					}

@@ -128,6 +128,9 @@ class AISTMA_Plugin {
 			AISTMA_Gateway_Logger::log_wizard_activated( $current_user_id );
 		}
 
+		// Show the "Get started" notice until setup is opened or dismissed.
+		update_option( 'aistma_setup_notice', 1, false );
+
 		// Migration: Populate original subscription email for existing users
 		$subscription_email = get_option( 'aistma_subscription_email' );
 		$original_subscription_email = get_option( 'aistma_original_subscription_email' );

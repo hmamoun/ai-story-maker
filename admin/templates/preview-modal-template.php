@@ -43,7 +43,7 @@ if ( $aistma_share_targets ) {
 
 			<!-- Excerpt -->
 			<div id="aistma-preview-excerpt-container" class="aistma-preview-excerpt-container">
-				<p id="aistma-preview-excerpt" class="aistma-preview-excerpt">Loading preview...</p>
+				<div id="aistma-preview-excerpt" class="aistma-preview-excerpt">Loading preview...</div>
 			</div>
 
 			<!-- Loading State -->
