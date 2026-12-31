@@ -1397,7 +1397,7 @@ class AISTMA_Admin {
 			}
 
 			// The gateway is the single source of truth for credits. If the domain
-			// has no active plan, auto-enroll the free tier (5 credits) and retry.
+			// has no active plan, auto-enroll the free tier and retry.
 			// We never fall back to a local OpenAI key — users should purchase a plan.
 			$story_generator = new AISTMA_Story_Generator();
 
