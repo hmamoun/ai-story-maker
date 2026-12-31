@@ -246,7 +246,7 @@ class AISTMA_Admin {
 				'enterSiteDescription' => __( 'Please describe your site first.', 'ai-story-maker' ),
 				'generatingPrompt'  => __( 'Building your prompt…', 'ai-story-maker' ),
 				'promptReady'       => __( 'Your prompt is ready. Review it before generating.', 'ai-story-maker' ),
-				'generatePostNow'   => __( 'Generate Post Now', 'ai-story-maker' ),
+				'reviewPrompt'      => __( 'Review prompt', 'ai-story-maker' ),
 				'redirectAfterSave' => true,
 			) );
 
