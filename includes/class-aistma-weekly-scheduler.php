@@ -43,6 +43,25 @@ class AISTMA_Weekly_Scheduler {
 	const META_KEY_WEEKLY_LAST_GENERATED = 'aistma_weekly_last_generated';
 
 	/**
+	 * Daily cron hook that generates the stories that are due. Separate from the
+	 * main schedule, so it runs when that is Off.
+	 */
+	const HOOK = 'aistma_weekly_story_event';
+
+	/**
+	 * Keep the cron event scheduled only while someone is opted in.
+	 *
+	 * @return void
+	 */
+	public static function sync_schedule() {
+		if ( empty( self::get_weekly_enabled_users() ) ) {
+			wp_clear_scheduled_hook( self::HOOK );
+		} elseif ( ! wp_next_scheduled( self::HOOK ) ) {
+			wp_schedule_event( time() + DAY_IN_SECONDS, 'daily', self::HOOK );
+		}
+	}
+
+	/**
 	 * Check if weekly auto-generation is enabled for a user.
 	 *
 	 * @param int $user_id The user ID.
@@ -124,6 +143,7 @@ class AISTMA_Weekly_Scheduler {
 
 		// Enable the flag
 		update_user_meta( $user_id, self::META_KEY_WEEKLY_ENABLED, 1 );
+		self::sync_schedule();
 
 		return true;
 	}
@@ -142,6 +162,7 @@ class AISTMA_Weekly_Scheduler {
 		}
 
 		update_user_meta( $user_id, self::META_KEY_WEEKLY_ENABLED, 0 );
+		self::sync_schedule();
 		return true;
 	}
 

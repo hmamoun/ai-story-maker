@@ -57,6 +57,7 @@ $safe_traffic_table = esc_sql( $traffic_table );
 $wpdb->query( "DROP TABLE IF EXISTS `{$safe_traffic_table}`" );
 // bmark Schedule on uninstall.
 wp_clear_scheduled_hook( 'aistma_generate_story_event' );
+wp_clear_scheduled_hook( 'aistma_weekly_story_event' );
 
 /**
  * remove transient

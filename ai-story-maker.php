@@ -144,10 +144,26 @@ function aistma_handle_generate_story_event() {
 			wp_debug_log( 'AI Story Maker Cron Error: ' . $result['message'] );
 		}
 	}
-	
-	// Handle weekly auto-generation
-	aistma_process_weekly_generations();
 }
+
+// Weekly auto-generation has its own event, so it does not depend on the main schedule.
+add_action(
+	\exedotcom\aistorymaker\AISTMA_Weekly_Scheduler::HOOK,
+	function () {
+		aistma_process_weekly_generations();
+		\exedotcom\aistorymaker\AISTMA_Weekly_Scheduler::sync_schedule();
+	}
+);
+
+// Restore the event after reactivation, or for users who opted in before it existed.
+add_action(
+	'admin_init',
+	function () {
+		if ( ! wp_next_scheduled( \exedotcom\aistorymaker\AISTMA_Weekly_Scheduler::HOOK ) ) {
+			\exedotcom\aistorymaker\AISTMA_Weekly_Scheduler::sync_schedule();
+		}
+	}
+);
 
 /**
  * Process weekly auto-generation for eligible users.

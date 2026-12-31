@@ -1861,39 +1861,26 @@ class AISTMA_Story_Generator {
 			wp_set_current_user( $user_id );
 
 			try {
-				$instance->generate_ai_story(
+				$settings         = json_decode( get_option( 'aistma_prompts', '{}' ), true );
+				$default_settings = (array) ( $settings['default_settings'] ?? array() );
+				$default_settings += array( 'system_content' => '' );
+
+				// Returns the new post ID. No auto_publish is passed, so it stays a draft.
+				$post_id = $instance->generate_ai_story(
 					$prompt_id,
-					array(
-						'text'       => $prompt_data['text'],
-						'category'   => $prompt_data['category'],
-						'post_type'  => 'post',
-					),
-					$instance->default_settings,
-					$instance->api_key,
-					''
+					$prompt_data + array( 'post_type' => 'post' ),
+					$default_settings,
+					null,
+					$instance->aistma_get_master_instructions()
 				);
 
-				// Get the last created post (most recent by the target user)
-				$posts = get_posts( array(
-					'author' => $user_id,
-					'post_type' => 'post',
-					'numberposts' => 1,
-					'meta_query' => array(
-						array(
-							'key' => '_aistma_prompt_id',
-							'value' => $prompt_id,
-						),
-					),
-				) );
-
-				$post_id = $posts ? $posts[0]->ID : false;
-
-				return $post_id;
+				return $post_id ? $post_id : false;
 			} finally {
 				// Restore original user
 				wp_set_current_user( $original_user );
 			}
 		} catch ( \Throwable $e ) {
+			AISTMA_Log_Manager::log( 'error', 'Weekly story generation failed: ' . $e->getMessage() );
 			return false;
 		}
 	}
