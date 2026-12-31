@@ -104,7 +104,8 @@ This plugin makes requests to external services for core functionality:
 **Exedotcom Gateway** (https://www.exedotcom.ca/)
 - Transmits: Domain, admin email, plugin version
 - Used for: Subscription verification, credits management, license validation
-- Endpoints: `/verify-subscription`, `/ensure-startup-credits`
+- Endpoints: `/verify-subscription`, `/ensure-startup-credits`, `/revoke-api-key`
+- Data sent to revoke-api-key when you delete the plugin: Domain and the site's gateway API key (to cancel the key)
 - Data sent to ensure-startup-credits: Domain, admin email (for initial credit setup)
 - Terms: https://www.exedotcom.ca/api-terms
 

@@ -12,6 +12,37 @@ if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
 }
 
 /**
+ * Tell the gateway to cancel this site's API key. Without this, a reinstall
+ * cannot get a new one. Uninstalling goes ahead if the gateway is unreachable.
+ *
+ * The domain is sent so that a copy of the site elsewhere, which holds the same
+ * key, cannot cancel the original's.
+ *
+ * @return void
+ */
+function aistma_uninstall_revoke_key() {
+	$key = get_option( 'aistma_gateway_api_key', '' );
+	if ( empty( $key ) ) {
+		return;
+	}
+
+	$port    = wp_parse_url( home_url(), PHP_URL_PORT );
+	$gateway = defined( 'AISTMA_MASTER_API' ) ? AISTMA_MASTER_API : 'https://www.storymakerplugin.com';
+
+	wp_remote_post(
+		trailingslashit( $gateway ) . 'wp-json/exaig/v1/revoke-api-key',
+		array(
+			'timeout' => 10,
+			'headers' => array(
+				'Content-Type'  => 'application/json',
+				'Authorization' => 'Bearer ' . $key,
+			),
+			'body'    => wp_json_encode( array( 'domain' => wp_parse_url( home_url(), PHP_URL_HOST ) . ( $port ? ':' . $port : '' ) ) ),
+		)
+	);
+}
+
+/**
  * Remove the plugin's data from the current site.
  *
  * Matched by prefix, so data added in later versions is not left behind.
@@ -20,6 +51,8 @@ if ( ! defined( 'WP_UNINSTALL_PLUGIN' ) ) {
  */
 function aistma_uninstall_site() {
 	global $wpdb;
+
+	aistma_uninstall_revoke_key();
 
 	foreach ( array( 'aistma_generate_story_event', 'aistma_weekly_story_event', 'schd_ai_story_maker_clear_log' ) as $hook ) {
 		wp_unschedule_hook( $hook );
