@@ -351,8 +351,7 @@ class AISTMA_Story_Generator {
 		if ( empty( $master_url ) ) {
 			$this->aistma_log_manager->log( 'error', 'AISTMA_MASTER_API not defined, falling back to direct OpenAI call' );
 			// Fallback to direct OpenAI call
-			$this->generate_story_via_openai_api( $prompt_id, $prompt, $merged_settings, $this->api_key, $the_prompt );
-			return;
+			return $this->generate_story_via_openai_api( $prompt_id, $prompt, $merged_settings, $this->api_key, $the_prompt );
 		}
 
 		$api_url = trailingslashit( $master_url ) . 'wp-json/exaig/v1/generate-story';
@@ -384,8 +383,7 @@ class AISTMA_Story_Generator {
 				$this->aistma_log_manager->log( 'error', 'Gateway API key required but fallback disabled.' );
 				return;
 			}
-			$this->generate_story_via_openai_api( $prompt_id, $prompt, $merged_settings, $this->api_key, $the_prompt );
-			return;
+			return $this->generate_story_via_openai_api( $prompt_id, $prompt, $merged_settings, $this->api_key, $the_prompt );
 		}
 
 		$response = wp_remote_post( $api_url, array(
@@ -398,8 +396,7 @@ class AISTMA_Story_Generator {
 			$error_message = $response->get_error_message();
 			$this->aistma_log_manager->log( 'error', 'Master API error: ' . $error_message . ', falling back to direct OpenAI call' );
 			// Fallback to direct OpenAI call
-			$this->generate_story_via_openai_api( $prompt_id, $prompt, $merged_settings, $this->api_key, $the_prompt );
-			return;
+			return $this->generate_story_via_openai_api( $prompt_id, $prompt, $merged_settings, $this->api_key, $the_prompt );
 		}
 
 		$response_code = wp_remote_retrieve_response_code( $response );
@@ -416,8 +413,7 @@ class AISTMA_Story_Generator {
 				throw new \RuntimeException( esc_html( $error ) );
 			}
 			// Fallback to direct OpenAI call (only if user has personal API key)
-			$this->generate_story_via_openai_api( $prompt_id, $prompt, $merged_settings, $this->api_key, $the_prompt );
-			return;
+			return $this->generate_story_via_openai_api( $prompt_id, $prompt, $merged_settings, $this->api_key, $the_prompt );
 		}
 
 		if ( json_last_error() !== JSON_ERROR_NONE ) {
@@ -429,8 +425,7 @@ class AISTMA_Story_Generator {
 				throw new \RuntimeException( esc_html( $error ) );
 			}
 			// Fallback to direct OpenAI call (only if user has personal API key)
-			$this->generate_story_via_openai_api( $prompt_id, $prompt, $merged_settings,  $this->api_key, $the_prompt );
-			return;
+			return $this->generate_story_via_openai_api( $prompt_id, $prompt, $merged_settings,  $this->api_key, $the_prompt );
 		}
 
 		if ( ! isset( $data['success'] ) || ! $data['success'] ) {
