@@ -168,6 +168,35 @@ class AISTMA_Plugin {
 	}
 
 	/**
+	 * One-time reset of the public credit link for sites that are not on a paid
+	 * plan: earlier versions could switch it on without the user choosing it.
+	 * Retries later when the plan cannot be looked up.
+	 *
+	 * @return void
+	 */
+	public static function aistma_reset_unchosen_attribution() {
+		if ( get_option( 'aistma_attribution_optin_checked' ) ) {
+			return;
+		}
+
+		if ( get_option( 'aistma_show_exedotcom_attribution' ) ) {
+			if ( get_transient( 'aistma_attribution_check_wait' ) ) {
+				return;
+			}
+			$plan = ( new AISTMA_Story_Generator() )->get_subscription_info();
+			if ( ! empty( $plan['error'] ) ) {
+				set_transient( 'aistma_attribution_check_wait', 1, HOUR_IN_SECONDS );
+				return;
+			}
+			if ( empty( $plan['valid'] ) || floatval( $plan['price'] ?? 0 ) <= 0 ) {
+				update_option( 'aistma_show_exedotcom_attribution', 0 );
+			}
+		}
+
+		update_option( 'aistma_attribution_optin_checked', 1 );
+	}
+
+	/**
 	 * Deactivate plugin and clean up.
 	 */
 	public static function aistma_deactivate() {

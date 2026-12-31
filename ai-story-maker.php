@@ -114,6 +114,9 @@ add_action( 'plugins_loaded', function() {
     }
 });
 
+// Clear a public credit link that was switched on without consent (runs once).
+add_action( 'admin_init', array( 'exedotcom\\aistorymaker\\AISTMA_Plugin', 'aistma_reset_unchosen_attribution' ) );
+
 // Keep the schedule of sites that relied on the old default (runs once).
 add_action( 'init', array( 'exedotcom\\aistorymaker\\AISTMA_Plugin', 'aistma_keep_existing_schedule' ) );
 

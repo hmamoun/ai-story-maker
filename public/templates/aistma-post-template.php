@@ -147,7 +147,8 @@ wp_enqueue_script(
 ?>
 <footer class="ai-story-maker-footer">
 	<?php
-	$show_attribution = get_option( 'aistma_show_exedotcom_attribution', 0 );
+	// Shown only once any value forced on by an earlier version has been cleared.
+	$show_attribution = get_option( 'aistma_attribution_optin_checked' ) && get_option( 'aistma_show_exedotcom_attribution', 0 );
 	$author_url = get_option( 'aistma_author_url', 'https://exedotcom.ca' );
 	$author_name = get_option( 'aistma_author_name', 'Exedotcom.ca' );
 	?>
