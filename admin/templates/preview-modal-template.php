@@ -11,6 +11,12 @@
 if ( ! defined( 'ABSPATH' ) ) {
 	exit;
 }
+
+$aistma_share_targets = \exedotcom\aistorymaker\AISTMA_Admin::get_social_share_targets();
+$aistma_destination   = wp_specialchars_decode( get_bloginfo( 'name' ), ENT_QUOTES );
+if ( $aistma_share_targets ) {
+	$aistma_destination .= ', ' . implode( ', ', $aistma_share_targets );
+}
 ?>
 
 <div id="aistma-preview-modal" class="aistma-preview-modal" style="display: none;">
@@ -63,6 +69,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 
 		<!-- Footer -->
 		<div class="aistma-preview-footer">
+			<p class="aistma-preview-destination">
+				<?php
+				/* translators: %s: site name and social accounts the story will be published to. */
+				echo esc_html( sprintf( __( 'Save & Continue keeps this story as a draft. Publish now publishes it to: %s', 'ai-story-maker' ), $aistma_destination ) );
+				?>
+			</p>
 			<div class="aistma-preview-actions">
 				<button type="button" class="button button-secondary aistma-preview-cancel">
 					<?php esc_html_e( 'Cancel', 'ai-story-maker' ); ?>
@@ -70,6 +82,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 				<button type="button" class="button aistma-preview-edit" id="aistma-preview-edit-button">
 					<?php esc_html_e( 'Edit Content', 'ai-story-maker' ); ?>
 				</button>
+				<?php if ( current_user_can( 'publish_posts' ) ) : ?>
+					<button type="button" class="button aistma-preview-publish" id="aistma-preview-publish-button" data-destination="<?php echo esc_attr( $aistma_destination ); ?>">
+						<?php esc_html_e( 'Publish now', 'ai-story-maker' ); ?>
+					</button>
+				<?php endif; ?>
 				<button type="button" class="button button-primary aistma-preview-save" id="aistma-preview-save-button">
 					<?php esc_html_e( 'Save & Continue', 'ai-story-maker' ); ?>
 				</button>

@@ -3,7 +3,7 @@
  * Integration Tests for AJAX: aistma_wizard_save
  *
  * Tests the story save AJAX endpoint:
- * - Post publishing
+ * - Draft by default, publish only on request
  * - Credit deduction (1 credit)
  * - Event logging
  * - Response data
@@ -48,10 +48,30 @@ class Test_AJAX_Wizard_Save extends WP_Ajax_UnitTestCase {
 	}
 
 	/**
-	 * Test 1: aistma_wizard_save() publishes post
+	 * Test 1: aistma_wizard_save() keeps the post as a draft by default
 	 */
-	public function test_wizard_save_publishes_post() {
-		$_POST['nonce']   = wp_create_nonce( 'aistma_wizard_nonce' );
+	public function test_wizard_save_keeps_draft() {
+		$_POST['nonce']   = wp_create_nonce( 'aistma_wizard_save_nonce' );
+		$_POST['post_id'] = $this->draft_post_id;
+
+		try {
+			$this->_handleAjax( 'aistma_wizard_save' );
+		} catch ( WPAjaxDieStopException $e ) {
+			// Expected
+		}
+
+		$response = json_decode( $this->_last_response, true );
+
+		$this->assertTrue( $response['success'], 'Save should succeed' );
+		$this->assertEquals( 'draft', get_post_status( $this->draft_post_id ), 'Post should stay a draft' );
+	}
+
+	/**
+	 * Test 1b: aistma_wizard_save() publishes only with publish=1
+	 */
+	public function test_wizard_save_publishes_on_request() {
+		$_POST['publish'] = '1';
+		$_POST['nonce']   = wp_create_nonce( 'aistma_wizard_save_nonce' );
 		$_POST['post_id'] = $this->draft_post_id;
 
 		try {
