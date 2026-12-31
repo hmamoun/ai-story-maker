@@ -1191,19 +1191,6 @@ class AISTMA_Admin {
 						$hashtags
 					) 
 				);
-			} else {
-				$this->aistma_log_manager->log( 
-					'error', 
-					sprintf( 
-						'Auto-publish failed for post "%s" (ID: %d) to %s account "%s": %s with hashtags: %s', 
-						$post->post_title, 
-						$post->ID, 
-						$account['platform'], 
-						$account['name'],
-						$result['message'],
-						$hashtags
-					) 
-				);
 			}
 		}
 	}
