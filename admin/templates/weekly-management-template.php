@@ -91,9 +91,15 @@ $weekly_users = AISTMA_Weekly_Scheduler::get_weekly_enabled_users();
 					$prompt_id = AISTMA_Weekly_Scheduler::get_weekly_prompt( $user_id );
 					$last_generated = get_user_meta( $user_id, AISTMA_Weekly_Scheduler::META_KEY_WEEKLY_LAST_GENERATED, true );
 					
-					if ( $prompt_id ) {
+					if ( is_numeric( $prompt_id ) ) {
 						$prompt = get_post( $prompt_id );
 						$prompt_name = $prompt ? $prompt->post_title : __( 'Unknown Prompt', 'ai-story-maker' );
+					} elseif ( $prompt_id ) {
+						// Setup prompts have text IDs: show the built-in name, or the start of the prompt.
+						$names       = array_column( \exedotcom\aistorymaker\AISTMA_Activation_Wizard::get_default_prompts(), 'name', 'id' );
+						$saved       = json_decode( get_option( 'aistma_prompts', '{}' ), true );
+						$texts       = array_column( $saved['prompts'] ?? array(), 'text', 'prompt_id' );
+						$prompt_name = $names[ $prompt_id ] ?? wp_trim_words( $texts[ $prompt_id ] ?? __( 'Unknown Prompt', 'ai-story-maker' ), 12 );
 					} else {
 						$prompt_name = __( 'Not Set', 'ai-story-maker' );
 					}
