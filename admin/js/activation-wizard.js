@@ -92,10 +92,10 @@
 				self.review($(this).closest('.aistma-prompt-card'));
 			});
 
-			this.$modal.on('click', '.aistma-review-back', function () {
+			this.$modal.find('.aistma-review-back').on('click', function () {
 				self.showStep(false);
 			});
-			this.$modal.on('click', '.aistma-review-generate', function () {
+			this.$modal.find('.aistma-review-generate').on('click', function () {
 				if (!$('#aistma-review-text').val().trim()) {
 					alert(aistmaWizardL10n.promptRequired);
 					return;
