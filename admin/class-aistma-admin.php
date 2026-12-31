@@ -688,6 +688,42 @@ class AISTMA_Admin {
 	 * Publish a post to a social media account.
 	 */
 	private function publish_post_to_social_media( $post, $account ) {
+		$result = $this->send_to_social_platform( $post, $account );
+		$this->record_social_share( $post, $account, $result );
+		return $result;
+	}
+
+	/**
+	 * Keep the last 20 share attempts for the Recent Publishing Activity list.
+	 *
+	 * @param WP_Post $post    Shared post.
+	 * @param array   $account Social account.
+	 * @param array   $result  Share result with success, message and optional url.
+	 * @return void
+	 */
+	private function record_social_share( $post, $account, $result ) {
+		$history = get_option( 'aistma_social_history', array() );
+		array_unshift( $history, array(
+			'time'     => time(),
+			'post_id'  => $post->ID,
+			'title'    => $post->post_title,
+			'platform' => $account['platform'] ?? '',
+			'account'  => $account['name'] ?? '',
+			'success'  => ! empty( $result['success'] ),
+			'message'  => sanitize_text_field( $result['message'] ?? '' ),
+			'url'      => esc_url_raw( $result['url'] ?? '' ),
+		) );
+		update_option( 'aistma_social_history', array_slice( $history, 0, 20 ), false );
+	}
+
+	/**
+	 * Send a post to the account's platform.
+	 *
+	 * @param WP_Post $post    Post to share.
+	 * @param array   $account Social account.
+	 * @return array
+	 */
+	private function send_to_social_platform( $post, $account ) {
 		if ( $account['platform'] === 'facebook' ) {
 			return $this->publish_to_facebook( $post, $account );
 		}
@@ -815,20 +851,22 @@ class AISTMA_Admin {
 			// Store the social media post ID for future reference
 			add_post_meta( $post->ID, '_aistma_facebook_post_id', $data['id'], true );
 			
+			$share_url = 'https://www.facebook.com/' . $data['id'];
 			$this->aistma_log_manager->log( 
-				'info', 
+				'success', 
 				sprintf( 
-					'Post "%s" (ID: %d) successfully published to Facebook account "%s" (Facebook Post ID: %s) with hashtags: %s', 
+					'Post "%s" (ID: %d) successfully published to Facebook account "%s": %s (hashtags: %s)', 
 					$post->post_title, 
 					$post->ID, 
 					$account['name'], 
-					$data['id'],
+					$share_url,
 					$hashtags
 				) 
 			);
 			
 			return array(
 				'success' => true,
+				'url' => $share_url,
 				/* translators: %s: Facebook account name */
 				'message' => sprintf( __( 'Successfully published to Facebook: %s', 'ai-story-maker' ), $account['name'] )
 			);
@@ -1086,6 +1124,7 @@ class AISTMA_Admin {
 				'account_name' => $account['name']
 			) );
 		} else {
+			$this->aistma_log_manager->log( 'error', sprintf( 'Failed to publish post "%s" (ID: %d) to %s account "%s": %s', $post->post_title, $post->ID, $account['platform'], $account['name'], $result['message'] ) );
 			wp_send_json_error( array(
 				'message' => $result['message']
 			) );
