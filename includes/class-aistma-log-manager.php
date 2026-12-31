@@ -61,6 +61,52 @@ class AISTMA_Log_Manager {
 	}
 
 	/**
+	 * Mask API keys, tokens and secrets in a log message.
+	 *
+	 * @param string $message Log message.
+	 * @return string
+	 */
+	public static function redact( $message ) {
+		$names = '(?:client_api_key|api_key|apikey|access_token|client_secret|app_secret)';
+		return preg_replace(
+			array(
+				'/("' . $names . '"\s*:\s*")(?!\[redacted\])[^"]*/i', // JSON, including cut-off values.
+				'/\b(' . $names . '=)(?!\[redacted\])[^&\s"]+/i',     // Query strings.
+				'/\bdomain_[a-z0-9.\-]+(?::\d+)?_[a-z0-9]{16,}/i',    // Gateway keys on their own.
+				'/\b(Bearer\s+)[a-z0-9._\-]{16,}/i',
+			),
+			array( '$1[redacted]', '$1[redacted]', '[redacted]', '$1[redacted]' ),
+			(string) $message
+		);
+	}
+
+	/**
+	 * Mask keys that earlier versions already wrote to the log. Runs once.
+	 *
+	 * @return void
+	 */
+	public static function redact_stored_logs() {
+		global $wpdb;
+		if ( get_option( 'aistma_log_keys_redacted' ) ) {
+			return;
+		}
+		$table = esc_sql( $wpdb->prefix . 'aistma_log_table' );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$rows = $wpdb->get_results( "SELECT id, message FROM `{$table}` WHERE message LIKE '%api%key%' OR message LIKE '%token%' OR message LIKE '%secret%' OR message LIKE '%domain\\_%' OR message LIKE '%Bearer%'" );
+		foreach ( (array) $rows as $row ) {
+			$clean = self::redact( $row->message );
+			if ( $clean !== $row->message ) {
+				// phpcs:ignore WordPress.DB.DirectDatabaseQuery
+				$wpdb->update( $table, array( 'message' => $clean ), array( 'id' => $row->id ) );
+			}
+		}
+		wp_cache_delete( 'aistma_log_table' );
+		wp_cache_delete( 'aistma_log_table_all' );
+		wp_cache_delete( 'aistma_log_table_filtered' );
+		update_option( 'aistma_log_keys_redacted', 1, false );
+	}
+
+	/**
 	 * Insert a log entry.
 	 *
 	 * @param  string      $type       The type of log entry.
@@ -78,6 +124,9 @@ class AISTMA_Log_Manager {
 			$type = 'info';
 		}
 		
+		// Keys and tokens must never reach the log.
+		$message = self::redact( $message );
+
 		// Log table is a custom table.
      // phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery
 		$wpdb->insert(
