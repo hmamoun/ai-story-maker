@@ -185,7 +185,8 @@ class AISTMA_Admin {
 				'selectPrompt' => __( 'Please select a prompt first.', 'ai-story-maker' ),
 				'generateError' => __( 'An error occurred while generating the story. Please try again.', 'ai-story-maker' ),
 				'saveError' => __( 'An error occurred while saving. Please try again.', 'ai-story-maker' ),
-				'saveSuccess' => __( 'Story saved successfully!', 'ai-story-maker' ),
+				'publishSuccess' => __( 'Your story is published.', 'ai-story-maker' ),
+				'publishConfirm' => __( 'Publish this story now? Posts on social media cannot be undone from WordPress. It will be published to:', 'ai-story-maker' ),
 				'unknownError' => __( 'An unknown error occurred.', 'ai-story-maker' ),
 				'editPostUrl' => admin_url( 'post.php?action=edit' ),
 				'postsPageUrl'    => admin_url( 'edit.php' ),
@@ -1522,9 +1523,30 @@ class AISTMA_Admin {
 	}
 
 	/**
+	 * Social accounts that a newly published post will be shared to.
+	 *
+	 * @return array Labels such as "Facebook: Page name". Empty when nothing is shared.
+	 */
+	public static function get_social_share_targets() {
+		$social = get_option( 'aistma_social_media_accounts', array() );
+		if ( empty( $social['global_settings']['auto_publish'] ) || empty( $social['accounts'] ) ) {
+			return array();
+		}
+
+		$targets = array();
+		foreach ( $social['accounts'] as $account ) {
+			if ( ! empty( $account['enabled'] ) ) {
+				$targets[] = ucfirst( $account['platform'] ?? '' ) . ': ' . ( $account['name'] ?? '' );
+			}
+		}
+		return $targets;
+	}
+
+	/**
 	 * AJAX handler for saving wizard-generated story.
 	 *
-	 * Saves the draft post and deducts credits.
+	 * Keeps the story as a draft. It is published only when the request
+	 * explicitly asks for it with publish=1 (the "Publish now" button).
 	 *
 	 * @return void
 	 */
@@ -1550,11 +1572,17 @@ class AISTMA_Admin {
 			// Note: Credits are already deducted during story generation via the gateway endpoint
 			// No need to deduct again here
 
-			// Publish the post
-			wp_update_post( array(
-				'ID' => $post_id,
-				'post_status' => 'publish',
-			) );
+			// Publish only on an explicit request. Publishing also triggers social sharing.
+			$publish = isset( $_POST['publish'] ) && '1' === sanitize_text_field( wp_unslash( $_POST['publish'] ) );
+			if ( $publish ) {
+				if ( ! current_user_can( 'publish_post', $post_id ) ) {
+					wp_send_json_error( array( 'message' => __( 'You do not have permission to publish this post.', 'ai-story-maker' ) ) );
+				}
+				wp_update_post( array(
+					'ID' => $post_id,
+					'post_status' => 'publish',
+				) );
+			}
 
 			// Get the prompt ID from post meta if available
 			$prompt_id = get_post_meta( $post_id, '_aistma_prompt_id', true ) ?: 'wizard';
@@ -1583,6 +1611,7 @@ class AISTMA_Admin {
 
 			wp_send_json_success( array(
 				'post_id' => $post_id,
+				'post_status' => get_post_status( $post_id ),
 				'credits_remaining' => $credits_remaining,
 				'edit_url' => get_edit_post_link( $post_id, 'raw' ),
 				'show_rating' => $show_rating,

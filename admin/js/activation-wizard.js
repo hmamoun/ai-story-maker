@@ -356,6 +356,7 @@
 			this.$cancelBtn = this.$modal.find('.aistma-preview-cancel');
 			this.$editBtn = this.$modal.find('.aistma-preview-edit');
 			this.$saveBtn = this.$modal.find('.aistma-preview-save');
+			this.$publishBtn = this.$modal.find('.aistma-preview-publish');
 			this.$loading = this.$modal.find('#aistma-preview-loading');
 			this.$errorDiv = this.$modal.find('#aistma-preview-error');
 			this.$title = this.$modal.find('#aistma-preview-title');
@@ -434,9 +435,17 @@
 				self.editContent();
 			});
 
-			// Save button
+			// Save button keeps the story as a draft
 			this.$saveBtn.on('click', function () {
-				self.save();
+				self.save(false);
+			});
+
+			// Publish now asks for confirmation, naming every destination
+			this.$publishBtn.on('click', function () {
+				const question = aistmaWizardL10n.publishConfirm || 'Publish this story now? It will be published to:';
+				if (window.confirm(question + ' ' + $(this).data('destination'))) {
+					self.save(true);
+				}
 			});
 
 			// Prevent modal close on content click
@@ -488,8 +497,8 @@
 		/**
 		 * Save the generated story
 		 */
-		save: function () {
-			const self = this;
+		save: function (publish) {
+			this.publishRequested = publish === true;
 
 			if (!this.postData || !this.postData.post_id) {
 				alert(aistmaWizardL10n.saveError);
@@ -511,10 +520,12 @@
 		 */
 		performSave: function () {
 			const self = this;
+			const publish = this.publishRequested === true;
 
 			// Show loading
 			this.$loading.show();
 			this.$saveBtn.prop('disabled', true);
+			this.$publishBtn.prop('disabled', true);
 
 			// AJAX request
 			$.ajax({
@@ -525,6 +536,7 @@
 					action: 'aistma_wizard_save',
 					nonce: aistmaWizardL10n.saveNonce,
 					post_id: this.postData.post_id,
+					publish: publish ? '1' : '0',
 				},
 				success: function (response) {
 					if (response.success) {
@@ -533,8 +545,13 @@
 
 						// Close modal and show success message
 						setTimeout(function () {
+							if (response.data.post_status === 'publish') {
+								self.postData = null; // no "draft saved" notice for a published story
+							}
 							self.close();
-							alert(aistmaWizardL10n.saveSuccess);
+							alert(response.data.post_status === 'publish'
+								? (aistmaWizardL10n.publishSuccess || 'Your story is published.')
+								: (aistmaWizardL10n.draftSavedNotice || 'Your story draft was saved. Find it in Posts, All Posts.'));
 
 						// Show rating modal if applicable
 						if (response.data.show_rating && typeof AistmaRating !== 'undefined') {
@@ -556,6 +573,7 @@
 				complete: function () {
 					self.$loading.hide();
 					self.$saveBtn.prop('disabled', false);
+					self.$publishBtn.prop('disabled', false);
 				},
 			});
 		},

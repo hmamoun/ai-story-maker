@@ -299,8 +299,8 @@ class AISTMA_Settings_Page {
 
 		// Sanitize settings
 		$sanitized_settings = array(
-			'auto_publish' => isset( $settings['auto_publish'] ) ? (bool) $settings['auto_publish'] : false,
-			'include_hashtags' => isset( $settings['include_hashtags'] ) ? (bool) $settings['include_hashtags'] : false,
+			'auto_publish' => isset( $settings['auto_publish'] ) ? rest_sanitize_boolean( $settings['auto_publish'] ) : false,
+			'include_hashtags' => isset( $settings['include_hashtags'] ) ? rest_sanitize_boolean( $settings['include_hashtags'] ) : false,
 			'default_hashtags' => isset( $settings['default_hashtags'] ) ? sanitize_text_field( $settings['default_hashtags'] ) : '',
 		);
 
@@ -355,7 +355,7 @@ class AISTMA_Settings_Page {
 			'id' => $account_id,
 			'platform' => sanitize_text_field( $account_data['platform'] ),
 			'name' => sanitize_text_field( $account_data['account_name'] ),
-			'enabled' => isset( $account_data['enabled'] ) ? (bool) $account_data['enabled'] : false,
+			'enabled' => isset( $account_data['enabled'] ) ? rest_sanitize_boolean( $account_data['enabled'] ) : false,
 			'credentials' => array(),
 			'settings' => array(),
 			'created_at' => current_time( 'mysql' ),
