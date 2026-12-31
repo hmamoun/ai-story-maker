@@ -29,7 +29,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 	$is_free_plan  = ( new \exedotcom\aistorymaker\AISTMA_Story_Generator() )->is_free_subscription();
 	$attr_disabled = $is_free_plan ? 'disabled' : '';
 	$ai_checked    = $is_free_plan ? 1 : (int) get_option( 'aistma_show_ai_attribution', 0 );
-	$exe_checked   = $is_free_plan ? 1 : (int) get_option( 'aistma_show_exedotcom_attribution', 0 );
+	// The public credit link is opt-in on every plan.
+	$exe_checked   = get_option( 'aistma_attribution_optin_checked' ) ? (int) get_option( 'aistma_show_exedotcom_attribution', 0 ) : 0;
 	?>
 	<script type="text/javascript">
 		window.aistmaSettings = {
@@ -89,11 +90,11 @@ if ( ! defined( 'ABSPATH' ) ) {
 		</label>
 <hr>
 		<label for="aistma_show_exedotcom_attribution">
-			<input type="checkbox" id="aistma_show_exedotcom_attribution" data-setting="aistma_show_exedotcom_attribution" value="1" <?php checked( $exe_checked, 1 ); ?> <?php echo esc_attr( $attr_disabled ); ?> />
+			<input type="checkbox" id="aistma_show_exedotcom_attribution" data-setting="aistma_show_exedotcom_attribution" value="1" <?php checked( $exe_checked, 1 ); ?> />
 
 				<strong><?php esc_html_e( 'Show "Created by AI Story Maker" attribution', 'ai-story-maker' ); ?></strong>
 				<div class="checkbox-description">
-					<?php esc_html_e( 'Show an attribution link to your company/website. Helps users know who maintains the plugin.', 'ai-story-maker' ); ?>
+					<?php esc_html_e( 'Show a link to AI Story Maker at the end of each story. Off unless you turn it on.', 'ai-story-maker' ); ?>
 
 			</div>
 		</label>
