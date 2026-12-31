@@ -246,7 +246,7 @@ class AISTMA_Admin {
 				'enterSiteDescription' => __( 'Please describe your site first.', 'ai-story-maker' ),
 				'generatingPrompt'  => __( 'Building your prompt…', 'ai-story-maker' ),
 				'promptReady'       => __( 'Your prompt is ready. Review it before generating.', 'ai-story-maker' ),
-				'generatePostNow'   => __( 'Generate Post Now', 'ai-story-maker' ),
+				'reviewPrompt'      => __( 'Review prompt', 'ai-story-maker' ),
 				'redirectAfterSave' => true,
 			) );
 
@@ -597,17 +597,6 @@ class AISTMA_Admin {
 					$result['message'] 
 				);
 				$errors[] = $error_msg;
-				$this->aistma_log_manager->log( 
-					'error', 
-					sprintf( 
-						'Failed to publish post "%s" (ID: %d) to %s account "%s": %s', 
-						$post->post_title, 
-						$post_id, 
-						$account['platform'], 
-						$account['name'], 
-						$result['message'] 
-					) 
-				);
 			}
 		}
 
@@ -1124,7 +1113,6 @@ class AISTMA_Admin {
 				'account_name' => $account['name']
 			) );
 		} else {
-			$this->aistma_log_manager->log( 'error', sprintf( 'Failed to publish post "%s" (ID: %d) to %s account "%s": %s', $post->post_title, $post->ID, $account['platform'], $account['name'], $result['message'] ) );
 			wp_send_json_error( array(
 				'message' => $result['message']
 			) );
@@ -1200,19 +1188,6 @@ class AISTMA_Admin {
 						$post->ID, 
 						$account['platform'], 
 						$account['name'],
-						$hashtags
-					) 
-				);
-			} else {
-				$this->aistma_log_manager->log( 
-					'error', 
-					sprintf( 
-						'Auto-publish failed for post "%s" (ID: %d) to %s account "%s": %s with hashtags: %s', 
-						$post->post_title, 
-						$post->ID, 
-						$account['platform'], 
-						$account['name'],
-						$result['message'],
 						$hashtags
 					) 
 				);
