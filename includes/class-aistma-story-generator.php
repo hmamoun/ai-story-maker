@@ -58,6 +58,12 @@ class AISTMA_Story_Generator {
 	 */
 	private $subscription_status;
 
+	/** Exception code: the gateway has no credits left for this domain. */
+	const NO_CREDITS = 402;
+
+	/** @var bool Set when a batch run stopped because credits ran out. */
+	private $out_of_credits = false;
+
 	/**
 	 * Constructor.
 	 *
@@ -112,6 +118,9 @@ class AISTMA_Story_Generator {
 		try {
 			// Pass the instance with cached subscription status to generate_ai_stories
 			$instance->generate_ai_stories();
+			if ( $instance->out_of_credits ) {
+				return array( 'success' => false, 'message' => __( 'The run stopped: no credits left.', 'ai-story-maker' ) );
+			}
 			$instance->aistma_log_manager->log( 'info', 'Stories successfully generated.' );
 			return array( 'success' => true, 'message' => 'Stories generated successfully.' );
 		} catch ( \Throwable $e ) {
@@ -329,6 +338,11 @@ class AISTMA_Story_Generator {
 				$error = __( 'Error generating AI story: ', 'ai-story-maker' ) . $e->getMessage();
 				$this->aistma_log_manager->log( 'error', $error );
 				$results['errors'][] = $error;
+				// Every further prompt would be refused too.
+				if ( self::NO_CREDITS === $e->getCode() ) {
+					$this->out_of_credits = true;
+					break;
+				}
 			}
 		}
 
@@ -451,7 +465,13 @@ class AISTMA_Story_Generator {
 		$data = json_decode( $response_body, true );
 
 		if ( $response_code !== 200 ) {
-			$this->aistma_log_manager->log( 'error', 'Master API returned HTTP ' . $response_code . ', falling back to direct OpenAI call' );
+			// Out of credits: say so, and tell a batch run to stop.
+			if ( 403 === (int) $response_code && false !== stripos( (string) ( $data['error'] ?? '' ), 'no credits' ) ) {
+				$error = __( 'No credits left.', 'ai-story-maker' );
+				$this->aistma_log_manager->log( 'error', $error );
+				throw new \RuntimeException( esc_html( $error ), self::NO_CREDITS );
+			}
+			$this->aistma_log_manager->log( 'error', 'Master API returned HTTP ' . $response_code . ( $this->api_key ? ', falling back to direct OpenAI call' : '' ) );
 			// Only fall back to direct OpenAI if user has their own API key
 			// If they have subscription or credits, they shouldn't be using direct OpenAI
 			if ( ! $this->api_key ) {
@@ -464,7 +484,7 @@ class AISTMA_Story_Generator {
 		}
 
 		if ( json_last_error() !== JSON_ERROR_NONE ) {
-			$this->aistma_log_manager->log( 'error', 'Invalid JSON response from Master API, falling back to direct OpenAI call' );
+			$this->aistma_log_manager->log( 'error', 'Invalid JSON response from Master API' . ( $this->api_key ? ', falling back to direct OpenAI call' : '' ) );
 			// Only fall back to direct OpenAI if user has their own API key
 			if ( ! $this->api_key ) {
 				$error = __( 'Story generation service error. Please try again later.', 'ai-story-maker' );
@@ -477,7 +497,7 @@ class AISTMA_Story_Generator {
 
 		if ( ! isset( $data['success'] ) || ! $data['success'] ) {
 			$error_msg = isset( $data['error'] ) ? $data['error'] : 'Unknown error from Master API';
-			$this->aistma_log_manager->log( 'error', 'Master API error: ' . $error_msg . ', falling back to direct OpenAI call' );
+			$this->aistma_log_manager->log( 'error', 'Master API error: ' . $error_msg . ( $this->api_key ? ', falling back to direct OpenAI call' : '' ) );
 			// Only fall back to direct OpenAI if user has their own API key
 			if ( ! $this->api_key ) {
 				$error = __( 'Unable to generate story. Please try again later.', 'ai-story-maker' );
