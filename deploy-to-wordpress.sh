@@ -38,6 +38,7 @@ EXCLUDES=(
   "README.md" "ai_plugins_comparison.md" "eslint.config.js"
   "package.json" "package-lock.json" "plugin-script-package.sh"
   "deploy-to-wordpress.sh" "tests" "node_modules" "vendor"
+  "AGENTS.md" "CLAUDE.md" "/docs"
 )
 
 # ----------------------------------------------------------------------------

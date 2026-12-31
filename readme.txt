@@ -69,7 +69,7 @@ AI Story Maker is AI agent-ready for WordPress 7.0. Three named Abilities are re
 
 **Backwards compatible:** On WordPress 6.x the plugin functions normally. The Abilities registration is silently skipped if `wp_register_ability()` does not exist.
 
-For full developer documentation including input/output schemas, code examples, and recipes, see `docs/abilities-api.md`.
+For full developer documentation including input/output schemas, code examples, and recipes, see `docs/abilities-api.md` in the GitHub repository.
 
 == Installation ==
 1. Upload the plugin folder to `/wp-content/plugins/` or install via the WordPress plugin screen.
