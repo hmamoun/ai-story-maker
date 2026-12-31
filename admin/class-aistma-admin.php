@@ -1830,6 +1830,7 @@ class AISTMA_Admin {
 			if ( ! $enabled ) {
 				wp_send_json_error( array( 'message' => __( 'Could not enable weekly generation.', 'ai-story-maker' ) ) );
 			}
+			AISTMA_Weekly_Scheduler::update_last_generated( $user_id );
 
 			// Log the event
 			if ( class_exists( __NAMESPACE__ . '\\AISTMA_Gateway_Logger' ) ) {

@@ -351,8 +351,7 @@ class AISTMA_Story_Generator {
 		if ( empty( $master_url ) ) {
 			$this->aistma_log_manager->log( 'error', 'AISTMA_MASTER_API not defined, falling back to direct OpenAI call' );
 			// Fallback to direct OpenAI call
-			$this->generate_story_via_openai_api( $prompt_id, $prompt, $merged_settings, $this->api_key, $the_prompt );
-			return;
+			return $this->generate_story_via_openai_api( $prompt_id, $prompt, $merged_settings, $this->api_key, $the_prompt );
 		}
 
 		$api_url = trailingslashit( $master_url ) . 'wp-json/exaig/v1/generate-story';
@@ -384,8 +383,7 @@ class AISTMA_Story_Generator {
 				$this->aistma_log_manager->log( 'error', 'Gateway API key required but fallback disabled.' );
 				return;
 			}
-			$this->generate_story_via_openai_api( $prompt_id, $prompt, $merged_settings, $this->api_key, $the_prompt );
-			return;
+			return $this->generate_story_via_openai_api( $prompt_id, $prompt, $merged_settings, $this->api_key, $the_prompt );
 		}
 
 		$response = wp_remote_post( $api_url, array(
@@ -398,8 +396,7 @@ class AISTMA_Story_Generator {
 			$error_message = $response->get_error_message();
 			$this->aistma_log_manager->log( 'error', 'Master API error: ' . $error_message . ', falling back to direct OpenAI call' );
 			// Fallback to direct OpenAI call
-			$this->generate_story_via_openai_api( $prompt_id, $prompt, $merged_settings, $this->api_key, $the_prompt );
-			return;
+			return $this->generate_story_via_openai_api( $prompt_id, $prompt, $merged_settings, $this->api_key, $the_prompt );
 		}
 
 		$response_code = wp_remote_retrieve_response_code( $response );
@@ -416,8 +413,7 @@ class AISTMA_Story_Generator {
 				throw new \RuntimeException( esc_html( $error ) );
 			}
 			// Fallback to direct OpenAI call (only if user has personal API key)
-			$this->generate_story_via_openai_api( $prompt_id, $prompt, $merged_settings, $this->api_key, $the_prompt );
-			return;
+			return $this->generate_story_via_openai_api( $prompt_id, $prompt, $merged_settings, $this->api_key, $the_prompt );
 		}
 
 		if ( json_last_error() !== JSON_ERROR_NONE ) {
@@ -429,8 +425,7 @@ class AISTMA_Story_Generator {
 				throw new \RuntimeException( esc_html( $error ) );
 			}
 			// Fallback to direct OpenAI call (only if user has personal API key)
-			$this->generate_story_via_openai_api( $prompt_id, $prompt, $merged_settings,  $this->api_key, $the_prompt );
-			return;
+			return $this->generate_story_via_openai_api( $prompt_id, $prompt, $merged_settings,  $this->api_key, $the_prompt );
 		}
 
 		if ( ! isset( $data['success'] ) || ! $data['success'] ) {
@@ -1829,6 +1824,7 @@ class AISTMA_Story_Generator {
 				$prompt_data = array(
 					'text'     => $prompt_text,
 					'category' => get_post_meta( $prompt_id, '_aistma_category', true ),
+					'photos'   => 1,
 				);
 			} else {
 				// Load from wizard prompts in settings
@@ -1842,6 +1838,7 @@ class AISTMA_Story_Generator {
 							'text'     => isset( $p['text'] ) ? $p['text'] : '',
 							'category' => isset( $p['category'] ) ? $p['category'] : '',
 							'length'   => isset( $p['length'] ) ? absint( $p['length'] ) : 0,
+							'photos'   => isset( $p['photos'] ) ? absint( $p['photos'] ) : 1,
 						);
 						break;
 					}
@@ -1861,39 +1858,26 @@ class AISTMA_Story_Generator {
 			wp_set_current_user( $user_id );
 
 			try {
-				$instance->generate_ai_story(
+				$settings         = json_decode( get_option( 'aistma_prompts', '{}' ), true );
+				$default_settings = (array) ( $settings['default_settings'] ?? array() );
+				$default_settings += array( 'system_content' => '' );
+
+				// Returns the new post ID. No auto_publish is passed, so it stays a draft.
+				$post_id = $instance->generate_ai_story(
 					$prompt_id,
-					array(
-						'text'       => $prompt_data['text'],
-						'category'   => $prompt_data['category'],
-						'post_type'  => 'post',
-					),
-					$instance->default_settings,
-					$instance->api_key,
-					''
+					$prompt_data + array( 'post_type' => 'post' ),
+					$default_settings,
+					null,
+					$instance->aistma_get_master_instructions()
 				);
 
-				// Get the last created post (most recent by the target user)
-				$posts = get_posts( array(
-					'author' => $user_id,
-					'post_type' => 'post',
-					'numberposts' => 1,
-					'meta_query' => array(
-						array(
-							'key' => '_aistma_prompt_id',
-							'value' => $prompt_id,
-						),
-					),
-				) );
-
-				$post_id = $posts ? $posts[0]->ID : false;
-
-				return $post_id;
+				return $post_id ? $post_id : false;
 			} finally {
 				// Restore original user
 				wp_set_current_user( $original_user );
 			}
 		} catch ( \Throwable $e ) {
+			AISTMA_Log_Manager::log( 'error', 'Weekly story generation failed: ' . $e->getMessage() );
 			return false;
 		}
 	}
