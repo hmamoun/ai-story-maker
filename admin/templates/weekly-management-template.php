@@ -39,7 +39,7 @@ $weekly_users = AISTMA_Weekly_Scheduler::get_weekly_enabled_users();
 					var userId = $button.data('user-id');
 					var action = $button.data('action');
 
-					if (!confirm('<?php esc_js_e( 'Are you sure?', 'ai-story-maker' ); ?>')) {
+					if (!confirm('<?php echo esc_js( __( 'Are you sure?', 'ai-story-maker' ) ); ?>')) {
 						return;
 					}
 
@@ -55,14 +55,14 @@ $weekly_users = AISTMA_Weekly_Scheduler::get_weekly_enabled_users();
 						},
 						success: function(response) {
 							if (response.success) {
-								alert(response.data.message || '<?php esc_js_e( 'Action completed.', 'ai-story-maker' ); ?>');
+								alert(response.data.message || '<?php echo esc_js( __( 'Action completed.', 'ai-story-maker' ) ); ?>');
 								location.reload();
 							} else {
-								alert(response.data.message || '<?php esc_js_e( 'An error occurred.', 'ai-story-maker' ); ?>');
+								alert(response.data.message || '<?php echo esc_js( __( 'An error occurred.', 'ai-story-maker' ) ); ?>');
 							}
 						},
 						error: function() {
-							alert('<?php esc_js_e( 'An error occurred. Please try again.', 'ai-story-maker' ); ?>');
+							alert('<?php echo esc_js( __( 'An error occurred. Please try again.', 'ai-story-maker' ) ); ?>');
 						}
 					});
 				});

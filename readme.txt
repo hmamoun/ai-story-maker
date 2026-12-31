@@ -108,6 +108,10 @@ This plugin makes requests to external services for core functionality:
 - Data sent to ensure-startup-credits: Domain, admin email (for initial credit setup)
 - Terms: https://www.exedotcom.ca/api-terms
 
+== Free Credits ==
+
+Each domain gets 10 free credits, once, to try the service. One story uses one credit. Free credits are not refilled.
+
 == License & Privacy ==
 - Licensed under GPLv2 or later
 - No personal user data is collected or stored beyond domain/email for subscription validation
