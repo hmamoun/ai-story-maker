@@ -35,6 +35,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 			<p style="font-size: 13px; color: #646970; margin-top: 10px;">
 				<?php esc_html_e( 'Each story uses 1 credit. A new free plan includes 10 credits, one time.', 'ai-story-maker' ); ?>
 			</p>
+			<p style="font-size: 13px; margin-top: 6px;">
+				<strong id="aistma-wizard-plan" aria-live="polite"><?php esc_html_e( 'Checking your plan...', 'ai-story-maker' ); ?></strong>
+				<?php if ( current_user_can( 'manage_options' ) ) : ?>
+					<a href="<?php echo esc_url( AISTMA_PRICING_URL ); ?>" target="_blank" rel="noopener noreferrer"><?php esc_html_e( 'Change plan', 'ai-story-maker' ); ?></a>
+				<?php endif; ?>
+			</p>
 		</div>
 
 		<!-- Site Topic Section -->
