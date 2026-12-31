@@ -1,5 +1,16 @@
 # Release to WordPress.org
 
+## Mandatory: UX tests must pass
+
+> **IMPORTANT: do not publish a new version to WordPress.org unless every UX test passes.** No exceptions for small or urgent releases.
+
+Run all of these against the exact code being released:
+- [ ] [Activation wizard](../ux-tests/activation-wizard.md)
+- [ ] [Generation and credits](../ux-tests/generation-and-credits.md)
+- [ ] Subscription flows: `docs/ux-tests/subscription-flows.md` in the gateway repository
+
+A failed or skipped test blocks the release. Record the results (version, date, tester, pass/fail per test) in the release PR. If you cannot run a test, stop and tell the repository owner.
+
 ## Before
 Set the same version in all of these:
 - `ai-story-maker.php` header `Version:` and `AISTMA_VERSION`
