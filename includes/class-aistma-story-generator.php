@@ -84,6 +84,7 @@ class AISTMA_Story_Generator {
 			$instance->aistma_log_manager->log( 'info', 'Story generation skipped due to active lock.' );
 			return array( 'success' => false, 'message' => 'Story generation is already in progress.' );
 		}
+		set_transient( $lock_key, true, 10 * MINUTE_IN_SECONDS );
 
 		// Check gateway authorization before generating. We never fall back to a
 		// local OpenAI key — the gateway is the only generation path.
@@ -98,15 +99,16 @@ class AISTMA_Story_Generator {
 					? 'Subscription check failed: ' . $subscription_status['error']
 					: 'No active plan or credits found. Please visit ' . AISTMA_PRICING_URL . ' to choose a plan.';
 				$instance->aistma_log_manager::log( 'error', $error_message );
+				delete_transient( $lock_key );
 				return array( 'success' => false, 'message' => $error_message );
 			}
 		} catch ( \RuntimeException $e ) {
 			$error = $e->getMessage();
 			$instance->aistma_log_manager->log( 'error', $error );
+			delete_transient( $lock_key );
 			return array( 'success' => false, 'message' => esc_html( $error ) );
 		}
 
-		set_transient( $lock_key, true, 10 * MINUTE_IN_SECONDS );
 		try {
 			// Pass the instance with cached subscription status to generate_ai_stories
 			$instance->generate_ai_stories();
@@ -223,6 +225,57 @@ class AISTMA_Story_Generator {
 	}
 
 	/**
+	 * Whether "Generate AI Stories" and the main schedule include this prompt.
+	 *
+	 * @param array $prompt Saved prompt.
+	 * @return bool
+	 */
+	public static function is_batch_prompt( $prompt ) {
+		// Inactive may be stored as 0, "0" or false.
+		if ( isset( $prompt['active'] ) && ! rest_sanitize_boolean( $prompt['active'] ) ) {
+			return false;
+		}
+		return ! empty( $prompt['text'] ) && ! empty( $prompt['prompt_id'] );
+	}
+
+	/**
+	 * The question to confirm before a batch run.
+	 *
+	 * @return string Empty when no prompt would run.
+	 */
+	public function batch_confirmation() {
+		$settings = json_decode( get_option( 'aistma_prompts', '' ), true );
+		$prompts  = array_filter( (array) ( $settings['prompts'] ?? array() ), array( __CLASS__, 'is_batch_prompt' ) );
+		$count    = count( $prompts );
+		if ( ! $count ) {
+			return '';
+		}
+
+		$lines = array(
+			/* translators: %d: number of stories. */
+			sprintf( _n( 'Generate %d story now? It uses 1 credit.', 'Generate %d stories now? Each uses 1 credit.', $count, 'ai-story-maker' ), $count ),
+		);
+
+		$info = $this->get_subscription_info();
+		if ( ! empty( $info['error'] ) || null === $this->gateway_credits_remaining() ) {
+			$lines[] = __( 'Your remaining credits are not available right now.', 'ai-story-maker' );
+		} else {
+			/* translators: %d: remaining credits. */
+			$lines[] = sprintf( __( 'Credits left: %d.', 'ai-story-maker' ), $this->gateway_credits_remaining() );
+		}
+
+		$published = count( array_filter( $prompts, function ( $prompt ) {
+			return ! empty( $prompt['auto_publish'] ) && rest_sanitize_boolean( $prompt['auto_publish'] );
+		} ) );
+		if ( $published ) {
+			/* translators: %d: number of prompts set to publish automatically. */
+			$lines[] = sprintf( _n( '%d of them is set to publish immediately.', '%d of them are set to publish immediately.', $published, 'ai-story-maker' ), $published );
+		}
+
+		return implode( "\n", $lines );
+	}
+
+	/**
 	 * Generate AI stories using OpenAI API or Master Server API.
 	 *
 	 * @return void
@@ -260,13 +313,7 @@ class AISTMA_Story_Generator {
 		$aistma_master_instructions = $this->aistma_get_master_instructions();
 
 		foreach ( $settings['prompts'] as &$prompt ) {
-			if ( isset( $prompt['active'] ) && 0 === $prompt['active'] ) {
-				continue;
-			}
-			if ( empty( $prompt['text'] ) ) {
-				continue;
-			}
-			if ( ! isset( $prompt['prompt_id'] ) || empty( $prompt['prompt_id'] ) ) {
+			if ( ! self::is_batch_prompt( $prompt ) ) {
 				continue;
 			}
 			

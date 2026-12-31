@@ -1003,7 +1003,15 @@ class AISTMA_Admin {
 		$validation = $this->validate_complete_setup_for_generation();
 
 		if ( $validation['valid'] ) {
+			$confirm = ( new AISTMA_Story_Generator() )->batch_confirmation();
+			if ( '' === $confirm ) {
+				wp_send_json_error( array(
+					'tab'    => 'prompts',
+					'notice' => 'prompts_required',
+				) );
+			}
 			wp_send_json_success( array(
+				'confirm' => $confirm,
 				'message' => $validation['message'],
 				'type' => $validation['type']
 			) );
@@ -1586,7 +1594,8 @@ class AISTMA_Admin {
 				'category' => $prompt_data['category'],
 				'photos' => isset( $prompt_data['photos'] ) ? absint( $prompt_data['photos'] ) : 1,
 				'length' => absint( $prompt_data['length'] ?? 500 ),
-				'active' => true,
+				// Inactive: a setup prompt must not join batch or scheduled runs.
+				'active' => 0,
 				'auto_publish' => false,
 			);
 
