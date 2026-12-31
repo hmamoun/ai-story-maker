@@ -137,10 +137,10 @@ class AISTMA_Plugin {
 		}
 
 		if ( ! wp_next_scheduled( 'aistma_generate_story_event' ) ) {
-			$n = absint( get_option( 'aistma_generate_story_cron', 2 ) );
+			$n = absint( get_option( 'aistma_generate_story_cron', 0 ) );
 			if ( 0 !== $n ) {
 				$next_schedule_timestamp = time() + $n * DAY_IN_SECONDS;
-				wp_schedule_event( $next_schedule_timestamp, 'daily', 'aistma_generate_story_event' );
+				wp_schedule_single_event( $next_schedule_timestamp, 'aistma_generate_story_event' );
 				/* translators: Formatting the date for the next schedule to be come readable. */
 				// $log_manager->log( 'info', sprintf( __( 'Set next schedule to %s', 'ai-story-maker' ), self::format_date_for_display( $next_schedule_timestamp ) ) );
 			}
@@ -152,6 +152,18 @@ class AISTMA_Plugin {
 		if ( ! empty( $existing_subscription_email ) && empty( $existing_original_email ) ) {
 			update_option( 'aistma_original_subscription_email', $existing_subscription_email );
 			$log_manager->log( 'info', 'Migrated existing subscription email to original_subscription_email for v2.3.0 compatibility.' );
+		}
+	}
+
+	/**
+	 * Scheduling is now off unless chosen. Sites that were already running on the
+	 * old implicit default of 2 days (a run is scheduled, nothing saved) keep it.
+	 *
+	 * @return void
+	 */
+	public static function aistma_keep_existing_schedule() {
+		if ( false === get_option( 'aistma_generate_story_cron' ) && wp_next_scheduled( 'aistma_generate_story_event' ) ) {
+			add_option( 'aistma_generate_story_cron', 2 );
 		}
 	}
 

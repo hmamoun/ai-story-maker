@@ -114,6 +114,9 @@ add_action( 'plugins_loaded', function() {
     }
 });
 
+// Keep the schedule of sites that relied on the old default (runs once).
+add_action( 'init', array( 'exedotcom\\aistorymaker\\AISTMA_Plugin', 'aistma_keep_existing_schedule' ) );
+
 /**
  * Hook for scheduled story generation.
  */

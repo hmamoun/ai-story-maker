@@ -47,12 +47,12 @@ if ( ! defined( 'ABSPATH' ) ) {
 		<div class="setting-label">
 				<p><b><?php esc_html_e( 'Generate New Stories Every (Days)', 'ai-story-maker' ); ?></b>
 
-		<?php esc_html_e( 'Automatically generate stories at regular intervals. Set to 0 to disable.', 'ai-story-maker' ); ?></p>
+		<?php esc_html_e( 'Automatically generate stories at regular intervals. Off until you choose an interval.', 'ai-story-maker' ); ?></p>
 
 			<select id="aistma_generate_story_cron" data-setting="aistma_generate_story_cron">
 				<?php for ( $i = 0; $i <= 30; $i++ ) : ?>
-					<option value="<?php echo esc_attr( $i ); ?>" <?php selected( get_option( 'aistma_generate_story_cron', 2 ), $i ); ?>>
-						<?php echo esc_attr( $i ); ?> <?php esc_html_e( 'Day(s)', 'ai-story-maker' ); ?>
+					<option value="<?php echo esc_attr( $i ); ?>" <?php selected( get_option( 'aistma_generate_story_cron', 0 ), $i ); ?>>
+						<?php echo esc_html( 0 === $i ? __( 'Off', 'ai-story-maker' ) : $i . ' ' . __( 'Day(s)', 'ai-story-maker' ) ); ?>
 					</option>
 				<?php endfor; ?>
 			</select>
