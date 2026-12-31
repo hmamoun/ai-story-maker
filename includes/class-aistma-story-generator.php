@@ -78,6 +78,72 @@ class AISTMA_Story_Generator {
 	}
 
 	/**
+	 * Whether a key was already asked for in this request.
+	 *
+	 * @var bool
+	 */
+	private $key_requested = false;
+
+	/**
+	 * Ask the gateway for this site's key if none is stored, as after a reinstall.
+	 *
+	 * Called before generating, whatever the plan status says: without a key the
+	 * gateway reports no credit count, so the site looks able to generate.
+	 *
+	 * @return void
+	 */
+	public function ensure_gateway_api_key() {
+		if ( $this->key_requested || '' !== $this->get_gateway_api_key() ) {
+			return;
+		}
+		$this->key_requested = true;
+		$this->enroll_free_plan();
+	}
+
+	/**
+	 * Enroll in the free plan, or return to an existing one, and store the key.
+	 *
+	 * @return bool True if the gateway accepted the request.
+	 */
+	public function enroll_free_plan() {
+		$domain   = aistma_get_site_domain();
+		$response = wp_remote_post(
+			aistma_get_api_url( 'wp-json/exaig/v1/wizard-enroll-free' ),
+			array(
+				'timeout' => 10,
+				'headers' => array( 'Content-Type' => 'application/json' ),
+				'body'    => wp_json_encode(
+					array(
+						'domain'      => $domain,
+						'admin_email' => sanitize_email( get_option( 'admin_email' ) ),
+					)
+				),
+			)
+		);
+
+		if ( is_wp_error( $response ) ) {
+			$this->aistma_log_manager->log( 'error', 'Failed to auto-enroll in free package: ' . $response->get_error_message() );
+			return false;
+		}
+
+		$code = (int) wp_remote_retrieve_response_code( $response );
+		if ( 200 !== $code && 201 !== $code ) {
+			$this->aistma_log_manager->log( 'warning', 'Gateway returned status ' . $code . ' for free package auto-enrollment.' );
+			return false;
+		}
+
+		$body = json_decode( wp_remote_retrieve_body( $response ), true );
+		if ( ! empty( $body['api_key'] ) && empty( get_option( 'aistma_gateway_api_key' ) ) ) {
+			update_option( 'aistma_gateway_api_key', sanitize_text_field( $body['api_key'] ) );
+			$this->aistma_log_manager->log( 'info', 'Gateway API key stored for domain: ' . $domain );
+		}
+
+		// The status seen without a key has no credit details.
+		$this->clear_cached_subscription_status();
+		return true;
+	}
+
+	/**
 	 * Generate AI stories with a lock to prevent concurrent executions.
 	 *
 	 * @param  bool $force Whether to force generation regardless of lock.
@@ -97,6 +163,7 @@ class AISTMA_Story_Generator {
 		// Check gateway authorization before generating. We never fall back to a
 		// local OpenAI key — the gateway is the only generation path.
 		try {
+			$instance->ensure_gateway_api_key();
 			$subscription_status  = $instance->aistma_get_subscription_status();
 			$gateway_can_generate = $instance->gateway_can_generate();
 
@@ -154,6 +221,7 @@ class AISTMA_Story_Generator {
 
 		// The gateway is the single source of truth for credits. Block here only
 		// Gateway is the only generation path. Block if it can't generate.
+		$this->ensure_gateway_api_key();
 		if ( ! $this->gateway_can_generate() ) {
 			/* translators: %s: pricing page URL */
 			$error = sprintf( __( 'No active plan or credits found. Please visit %s to choose a plan.', 'ai-story-maker' ), AISTMA_PRICING_URL );
@@ -253,6 +321,7 @@ class AISTMA_Story_Generator {
 	 * @return string Empty when no prompt would run.
 	 */
 	public function batch_confirmation() {
+		$this->ensure_gateway_api_key();
 		$settings = json_decode( get_option( 'aistma_prompts', '' ), true );
 		$prompts  = array_filter( (array) ( $settings['prompts'] ?? array() ), array( __CLASS__, 'is_batch_prompt' ) );
 		$count    = count( $prompts );
@@ -404,7 +473,7 @@ class AISTMA_Story_Generator {
 		return $headers;
 	}
 
-	private function generate_story_via_master_api( $prompt_id, $prompt, $merged_settings, $the_prompt, $subscription_info ) {
+	private function generate_story_via_master_api( $prompt_id, $prompt, $merged_settings, $the_prompt, $subscription_info, $retried = false ) {
 		// Get recent posts to avoid duplication
 		$recent_posts = $this->aistma_get_recent_posts( 20, $prompt['category'] ?? '' );
 		$master_url = aistma_get_api_url();
@@ -437,6 +506,12 @@ class AISTMA_Story_Generator {
 		$headers['Content-Type'] = 'application/json';
 
 		if ( empty( $headers['Authorization'] ) ) {
+			// Without a personal key there is nothing to fall back to.
+			if ( ! $this->api_key ) {
+				$error = __( 'This site could not get its key from the gateway. Please contact support.', 'ai-story-maker' );
+				$this->aistma_log_manager->log( 'error', $error );
+				throw new \RuntimeException( esc_html( $error ) );
+			}
 			$message = 'Gateway API key missing; falling back to direct OpenAI call for protected generation endpoint.';
 			$this->aistma_log_manager->log( 'warning', $message );
 			$allow_fallback = apply_filters( 'aistma_allow_gateway_fallback', true );
@@ -463,6 +538,15 @@ class AISTMA_Story_Generator {
 		$response_code = wp_remote_retrieve_response_code( $response );
 		$response_body = wp_remote_retrieve_body( $response );
 		$data = json_decode( $response_body, true );
+
+		// The stored key was cancelled or reset on the gateway.
+		if ( ! $retried && 401 === (int) $response_code && 'invalid_api_key' === ( $data['code'] ?? '' ) ) {
+			$this->aistma_log_manager->log( 'warning', 'The gateway refused the stored key; asking for a new one.' );
+			delete_option( 'aistma_gateway_api_key' );
+			$this->key_requested = false;
+			$this->ensure_gateway_api_key();
+			return $this->generate_story_via_master_api( $prompt_id, $prompt, $merged_settings, $the_prompt, $subscription_info, true );
+		}
 
 		if ( $response_code !== 200 ) {
 			// Out of credits: say so, and tell a batch run to stop.

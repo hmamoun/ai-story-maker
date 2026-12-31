@@ -104,8 +104,9 @@ This plugin makes requests to external services for core functionality:
 **Exedotcom Gateway** (https://www.exedotcom.ca/)
 - Transmits: Domain, admin email, plugin version
 - Used for: Subscription verification, credits management, license validation
-- Endpoints: `/verify-subscription`, `/ensure-startup-credits`, `/revoke-api-key`
-- Data sent to revoke-api-key when you delete the plugin: Domain and the site's gateway API key (to cancel the key)
+- Endpoints: `/verify-subscription`, `/ensure-startup-credits`, `/wizard-enroll-free`, `/revoke-api-key`
+- Data sent to revoke-api-key when you delete the plugin: Domain, admin email and the site's gateway API key (to cancel the key)
+- Data sent to wizard-enroll-free during setup, or when the site has no key: Domain, admin email
 - Data sent to ensure-startup-credits: Domain, admin email (for initial credit setup)
 - Terms: https://www.exedotcom.ca/api-terms
 
@@ -139,6 +140,7 @@ Yes, exactly the same as every other generation method. Ability-invoked generati
 * **FIX: Unticked prompts no longer run** - prompts you had unticked in the prompt editor were still generated, and used credits. They are now skipped.
 * **Generate AI Stories asks before spending credits** - it shows the story count, cost and credits left, and stops when credits run out. Prompts saved during setup start unticked.
 * **FIX: Scheduled stories from a server cron job** - command-line runs now send the site address, and a failed run no longer stops the schedule. If your schedule has already stopped, switch it Off and then back on in Settings.
+* **Deleting the plugin removes its data** - settings, keys, social connections, logs and scheduled events are removed; posts are kept. The site's gateway key is cancelled, so reinstalling gets a new one.
 
 = 2.3.6 =
 * **FIX: Settings page now uses an explicit Save button** — fields no longer auto-save on change; the Save button is disabled until a value is edited, then re-disables after a successful save.

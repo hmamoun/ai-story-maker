@@ -1473,8 +1473,9 @@ class AISTMA_Admin {
 			// We never fall back to a local OpenAI key — users should purchase a plan.
 			$story_generator = new AISTMA_Story_Generator();
 
+			$story_generator->ensure_gateway_api_key();
 			if ( ! $story_generator->gateway_can_generate() ) {
-				$this->auto_enroll_free_package( get_option( 'admin_email' ) );
+				$story_generator->enroll_free_plan();
 				$story_generator->clear_cached_subscription_status();
 				if ( ! $story_generator->gateway_can_generate() ) {
 					wp_send_json_error( array(
@@ -2013,60 +2014,11 @@ class AISTMA_Admin {
 	 * @return void
 	 */
 	public function aistma_ensure_startup_credits() {
-		// DEPRECATED: Startup credits are now granted via auto_enroll_free_package
+		// DEPRECATED: Startup credits are now granted via AISTMA_Story_Generator::enroll_free_plan()
 		// This handler is kept for backward compatibility but no longer used
 		wp_send_json_success( array(
 			'message' => __( 'Credits ensured.', 'ai-story-maker' ),
 		) );
-	}
-
-	/**
-	 * Auto-enroll user in free package when they commit to generating a story.
-	 * Replaces the separate startup credits process.
-	 *
-	 * @param string $admin_email The admin email address.
-	 * @return bool True if enrolled, false otherwise.
-	 */
-	private function auto_enroll_free_package( $admin_email ) {
-		$domain = aistma_get_site_domain();
-		$gateway_url = defined( 'AISTMA_MASTER_API' ) ? AISTMA_MASTER_API : 'https://www.storymakerplugin.com';
-		$endpoint = trailingslashit( $gateway_url ) . 'wp-json/exaig/v1/wizard-enroll-free';
-
-		$body = array(
-			'domain' => $domain,
-			'admin_email' => sanitize_email( $admin_email ),
-		);
-
-		$args = array(
-			'method' => 'POST',
-			'body' => wp_json_encode( $body ),
-			'headers' => array( 'Content-Type' => 'application/json' ),
-			'timeout' => 10,
-		);
-
-		$response = wp_remote_post( $endpoint, $args );
-
-		if ( is_wp_error( $response ) ) {
-			$this->aistma_log_manager->log( 'error', 'Failed to auto-enroll in free package: ' . $response->get_error_message() );
-			return false;
-		}
-
-		$response_code = wp_remote_retrieve_response_code( $response );
-		if ( 200 === $response_code || 201 === $response_code ) {
-			$this->aistma_log_manager->log( 'info', 'User auto-enrolled in free package for domain: ' . $domain );
-
-			// Store the gateway API key returned by enrollment so story generation can authenticate.
-			$body = json_decode( wp_remote_retrieve_body( $response ), true );
-			if ( ! empty( $body['api_key'] ) && empty( get_option( 'aistma_gateway_api_key' ) ) ) {
-				update_option( 'aistma_gateway_api_key', sanitize_text_field( $body['api_key'] ) );
-				$this->aistma_log_manager->log( 'info', 'Gateway API key stored for domain: ' . $domain );
-			}
-
-			return true;
-		} else {
-			$this->aistma_log_manager->log( 'warning', 'Gateway returned status ' . $response_code . ' for free package auto-enrollment.' );
-			return false;
-		}
 	}
 
 	/**

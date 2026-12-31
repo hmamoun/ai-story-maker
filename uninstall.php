@@ -37,7 +37,12 @@ function aistma_uninstall_revoke_key() {
 				'Content-Type'  => 'application/json',
 				'Authorization' => 'Bearer ' . $key,
 			),
-			'body'    => wp_json_encode( array( 'domain' => wp_parse_url( home_url(), PHP_URL_HOST ) . ( $port ? ':' . $port : '' ) ) ),
+			'body'    => wp_json_encode(
+				array(
+					'domain'      => wp_parse_url( home_url(), PHP_URL_HOST ) . ( $port ? ':' . $port : '' ),
+					'admin_email' => get_option( 'admin_email' ),
+				)
+			),
 		)
 	);
 }
