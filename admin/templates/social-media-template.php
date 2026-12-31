@@ -666,11 +666,6 @@ $ajax_nonce = wp_create_nonce( 'aistma_social_media_settings' );
                         return;
                     }
                     
-                        action: 'aistma_save_social_media_account',
-                        nonce: window.aistmaSocialMediaSettings.nonce,
-                        account_data: accountData
-                    });
-                    
                     $.ajax({
                         url: window.aistmaSocialMediaSettings.ajaxUrl,
                         type: 'POST',
