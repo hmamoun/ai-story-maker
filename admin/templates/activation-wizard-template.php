@@ -33,7 +33,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 			<h2><?php esc_html_e( 'Welcome to AI Story Maker', 'ai-story-maker' ); ?></h2>
 			<p><?php esc_html_e( 'Choose a prompt below to generate your first AI story.', 'ai-story-maker' ); ?></p>
 			<p style="font-size: 13px; color: #646970; margin-top: 10px;">
-				<?php esc_html_e( 'You\'ll receive 10 free credits, one time, to try it out.', 'ai-story-maker' ); ?>
+				<?php esc_html_e( 'Each story uses 1 credit. A new free plan includes 10 credits, one time.', 'ai-story-maker' ); ?>
 			</p>
 		</div>
 

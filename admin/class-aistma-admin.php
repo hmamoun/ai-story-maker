@@ -239,7 +239,7 @@ class AISTMA_Admin {
 				'siteContext'       => wp_specialchars_decode( AISTMA_Activation_Wizard::build_site_context(), ENT_QUOTES ),
 				// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- Only opens the setup modal.
 				'openSetup'         => isset( $_GET['aistma_setup'] ) ? '1' : '0',
-				'siteFilled'        => __( 'Filled from your site title and tagline. Edit it to describe what your site is about.', 'ai-story-maker' ),
+				'siteFilled'        => __( 'Filled from your site information. Edit it to describe what your site is about.', 'ai-story-maker' ),
 				'siteEmpty'         => __( 'Your site has no title or tagline to use. Type a short description instead.', 'ai-story-maker' ),
 				'promptRequired'    => __( 'The prompt is empty. Write what the story should be about.', 'ai-story-maker' ),
 				'sitePromptNonce'   => wp_create_nonce( 'aistma_site_prompt_nonce' ),
