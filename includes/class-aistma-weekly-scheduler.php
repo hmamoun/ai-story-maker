@@ -26,7 +26,13 @@ class AISTMA_Weekly_Scheduler {
 	 *
 	 * @var string
 	 */
-	const META_KEY_WEEKLY_ENABLED = 'aistma_weekly_enabled';
+	const META_KEY_WEEKLY_ENABLED = 'aistma_weekly_opted_in';
+
+	/**
+	 * Opt-ins saved before weekly generation actually ran. They are not honoured,
+	 * so nobody is charged by surprise; those users are asked to opt in again.
+	 */
+	const META_KEY_OLD_OPT_IN = 'aistma_weekly_enabled';
 
 	/**
 	 * User meta key for weekly prompt ID.
@@ -59,6 +65,50 @@ class AISTMA_Weekly_Scheduler {
 		} elseif ( ! wp_next_scheduled( self::HOOK ) ) {
 			wp_schedule_event( time() + DAY_IN_SECONDS, 'daily', self::HOOK );
 		}
+	}
+
+	/**
+	 * Handle the two links in the "opt in again" notice.
+	 *
+	 * @return void
+	 */
+	public static function handle_opt_in_again() {
+		$choice = isset( $_GET['aistma_weekly_again'] ) ? sanitize_key( wp_unslash( $_GET['aistma_weekly_again'] ) ) : '';
+		if ( ! $choice || ! current_user_can( 'edit_posts' ) || ! check_admin_referer( 'aistma_weekly_again' ) ) {
+			return;
+		}
+
+		$user_id = get_current_user_id();
+		if ( 'on' === $choice && self::enable_weekly( $user_id, self::get_weekly_prompt( $user_id ) ) ) {
+			self::update_last_generated( $user_id ); // First story in seven days.
+		}
+		delete_user_meta( $user_id, self::META_KEY_OLD_OPT_IN );
+		wp_safe_redirect( remove_query_arg( array( 'aistma_weekly_again', '_wpnonce' ) ) );
+		exit;
+	}
+
+	/**
+	 * Ask a user with an old opt-in whether they still want weekly stories.
+	 *
+	 * @return void
+	 */
+	public static function render_opt_in_again_notice() {
+		$screen = get_current_screen();
+		if ( ! $screen || ! in_array( $screen->id, array( 'plugins', 'dashboard', 'toplevel_page_aistma-settings' ), true )
+			|| ! current_user_can( 'edit_posts' ) || ! get_user_meta( get_current_user_id(), self::META_KEY_OLD_OPT_IN, true ) ) {
+			return;
+		}
+		$link = function ( $choice ) {
+			return wp_nonce_url( add_query_arg( 'aistma_weekly_again', $choice ), 'aistma_weekly_again' );
+		};
+		printf(
+			'<div class="notice notice-warning"><p>%s</p><p><a class="button button-primary" href="%s">%s</a> <a href="%s">%s</a></p></div>',
+			esc_html__( 'AI Story Maker: you ticked weekly auto-generation earlier, but it was not running. It is now off so you are not charged unexpectedly. Turn it on again to get one draft a week, using 1 credit each.', 'ai-story-maker' ),
+			esc_url( $link( 'on' ) ),
+			esc_html__( 'Turn weekly stories on', 'ai-story-maker' ),
+			esc_url( $link( 'off' ) ),
+			esc_html__( 'No thanks', 'ai-story-maker' )
+		);
 	}
 
 	/**
@@ -143,6 +193,7 @@ class AISTMA_Weekly_Scheduler {
 
 		// Enable the flag
 		update_user_meta( $user_id, self::META_KEY_WEEKLY_ENABLED, 1 );
+		delete_user_meta( $user_id, self::META_KEY_OLD_OPT_IN );
 		self::sync_schedule();
 
 		return true;

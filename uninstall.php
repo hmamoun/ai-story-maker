@@ -79,7 +79,8 @@ $user_meta_keys = array(
 	'aistma_rating_never_show',      // Never show rating again flag
 	'aistma_generation_count',       // Generation count for rating trigger
 	'aistma_default_prompts',        // Default prompts from wizard
-	'aistma_weekly_enabled',         // Weekly generation enabled flag
+	'aistma_weekly_enabled',         // Old weekly opt-in flag
+	'aistma_weekly_opted_in',        // Weekly generation enabled flag
 	'aistma_weekly_prompt_id',       // Weekly prompt ID
 	'aistma_weekly_last_generated',  // Last weekly generation timestamp
 );

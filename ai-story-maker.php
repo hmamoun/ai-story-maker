@@ -155,7 +155,10 @@ add_action(
 	}
 );
 
-// Restore the event after reactivation, or for users who opted in before it existed.
+add_action( 'admin_init', array( 'exedotcom\\aistorymaker\\AISTMA_Weekly_Scheduler', 'handle_opt_in_again' ) );
+add_action( 'admin_notices', array( 'exedotcom\\aistorymaker\\AISTMA_Weekly_Scheduler', 'render_opt_in_again_notice' ) );
+
+// Restore the event after reactivation.
 add_action(
 	'admin_init',
 	function () {
