@@ -111,7 +111,7 @@ if ( ! defined( 'ABSPATH' ) ) {
 				<select id="aistma-review-length">
 					<option value="300"><?php esc_html_e( 'Short, about 300 words', 'ai-story-maker' ); ?></option>
 					<option value="500"><?php esc_html_e( 'Medium, about 500 words', 'ai-story-maker' ); ?></option>
-					<option value="800"><?php esc_html_e( 'Long, about 800 words', 'ai-story-maker' ); ?></option>
+					<option value="800"><?php esc_html_e( 'Long, about 650 words', 'ai-story-maker' ); ?></option>
 				</select></p>
 			<p><?php esc_html_e( 'Cost: 1 credit. The story is saved as a draft; nothing is published unless you choose Publish now after previewing it.', 'ai-story-maker' ); ?></p>
 			<p>
