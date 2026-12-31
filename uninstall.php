@@ -21,6 +21,7 @@ $options = array(
 	'aistma_prompts',
 	'aistma_clear_log_cron',
 	'aistma_openai_api_key',
+	'aistma_log_keys_redacted',
 	'aistma_unsplash_api_key',
 	'aistma_unsplash_api_secret',
 	'aistma_generate_story_cron',

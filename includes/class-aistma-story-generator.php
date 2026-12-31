@@ -1492,12 +1492,12 @@ class AISTMA_Story_Generator {
 		$response_code = wp_remote_retrieve_response_code( $response );
 		$response_body = wp_remote_retrieve_body( $response );
 		
-		$this->aistma_log_manager->log( 'info', 'Subscription API response code: ' . $response_code . ', body: ' . substr( $response_body, 0, 500 ) );
+		$this->aistma_log_manager->log( 'info', 'Subscription API response code: ' . $response_code );
 		
 		$data = json_decode( $response_body, true );
 
 		if ( $response_code !== 200 ) {
-			$this->aistma_log_manager->log( 'error', 'API error checking subscription status. Response code: ' . $response_code . ', Body: ' . $response_body );
+			$this->aistma_log_manager->log( 'error', 'API error checking subscription status. Response code: ' . $response_code );
 			$this->subscription_status = array(
 				'valid' => false,
 				'error' => 'API error: HTTP ' . $response_code,
@@ -1508,7 +1508,7 @@ class AISTMA_Story_Generator {
 		}
 
 		if ( json_last_error() !== JSON_ERROR_NONE ) {
-			$this->aistma_log_manager->log( 'error', 'Invalid JSON response from subscription API. Body: ' . $response_body );
+			$this->aistma_log_manager->log( 'error', 'Invalid JSON response from subscription API.' );
 			$this->subscription_status = array(
 				'valid' => false,
 				'error' => 'Invalid JSON response',
