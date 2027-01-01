@@ -205,6 +205,30 @@
 		},
 
 		/**
+		 * Show the current plan and remaining credits.
+		 */
+		loadPlan: function () {
+			const $plan = $('#aistma-wizard-plan');
+			const unknown = function () {
+				$plan.text(aistmaWizardL10n.planUnknown);
+			};
+			$.ajax({
+				url: ajaxurl,
+				type: 'POST',
+				dataType: 'json',
+				data: { action: 'aistma_setup_plan', nonce: aistmaWizardL10n.planNonce },
+				success: function (response) {
+					if (response.success) {
+						$plan.text(response.data.message);
+					} else {
+						unknown();
+					}
+				},
+				error: unknown,
+			});
+		},
+
+		/**
 		 * Switch between choosing a prompt and reviewing it.
 		 */
 		showStep: function (reviewing) {
@@ -360,6 +384,7 @@
 			// Mark as shown today BEFORE displaying (prevents showing again today)
 			this.markShownToday();
 			this.showStep(false);
+			this.loadPlan();
 			this.$modal.fadeIn(200);
 		},
 	};
@@ -493,6 +518,10 @@
 		 */
 		show: function (postData) {
 			this.postData = postData;
+
+			// The schedule is opted into per story: never carry a tick over.
+			this.$weeklyToggle.prop('checked', false);
+			this.weeklyToggleChecked = false;
 
 			// Populate content
 			this.$title.text(postData.title || 'Untitled');

@@ -107,7 +107,8 @@ if ( ! defined( 'ABSPATH' ) ) {
 				e.preventDefault();
 				const $wizardModal = $('#aistma-wizard-modal');
 				if ($wizardModal.length) {
-					$wizardModal.fadeIn(200);
+					// show() also loads the plan and returns to the prompt cards.
+					window.AistmaWizard.show();
 				}
 			});
 		}
