@@ -89,10 +89,8 @@ if ( $has_valid_accounts ) :
 		// The prompts the scheduled run will use, matching the generator's own filter.
 		$aistma_settings  = json_decode( get_option( 'aistma_prompts', '' ), true );
 		$aistma_scheduled = array_filter(
-			$aistma_settings['prompts'] ?? array(),
-			function ( $prompt ) {
-				return ! ( isset( $prompt['active'] ) && 0 === $prompt['active'] ) && ! empty( $prompt['text'] ) && ! empty( $prompt['prompt_id'] );
-			}
+			(array) ( $aistma_settings['prompts'] ?? array() ),
+			array( \exedotcom\aistorymaker\AISTMA_Story_Generator::class, 'is_batch_prompt' )
 		);
 		$aistma_targets   = \exedotcom\aistorymaker\AISTMA_Admin::get_social_share_targets();
 		?>

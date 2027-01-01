@@ -90,7 +90,7 @@ add_action(
 		}
 		try {
 			$story_generator = new AISTMA_Story_Generator();
-			$result = $story_generator->generate_ai_stories_with_lock( true );
+			$result = $story_generator->generate_ai_stories_with_lock();
 			
 			if ( $result['success'] ) {
 				wp_send_json_success( array( 'message' => $result['message'] ) );
