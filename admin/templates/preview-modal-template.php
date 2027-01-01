@@ -58,14 +58,18 @@ if ( $aistma_share_targets ) {
 			</div>
 		</div>
 
+		<?php // Only administrators can stop a schedule, so only they are offered one. ?>
+		<?php if ( current_user_can( 'manage_options' ) ) : ?>
 		<!-- Weekly Toggle -->
 		<div class="aistma-preview-weekly-toggle">
+			<strong><?php esc_html_e( 'Schedule (optional)', 'ai-story-maker' ); ?></strong><br>
 			<label for="aistma-weekly-toggle" class="aistma-weekly-toggle-label">
 				<input type="checkbox" id="aistma-weekly-toggle" class="aistma-weekly-toggle-checkbox">
-				<span class="aistma-weekly-toggle-text"><?php esc_html_e( 'Auto-generate stories every week', 'ai-story-maker' ); ?></span>
+				<span class="aistma-weekly-toggle-text"><?php esc_html_e( 'Generate a new story from this prompt every week', 'ai-story-maker' ); ?></span>
 			</label>
-			<p class="aistma-weekly-toggle-help"><?php esc_html_e( 'This will use 1 credit per week. Can disable anytime.', 'ai-story-maker' ); ?></p>
+			<p class="aistma-weekly-toggle-help"><?php esc_html_e( 'Off unless you tick it. Each weekly story uses 1 credit and is saved as a draft, never published automatically. The first one comes in 7 days. You can turn this off in Settings.', 'ai-story-maker' ); ?></p>
 		</div>
+		<?php endif; ?>
 
 		<!-- Footer -->
 		<div class="aistma-preview-footer">

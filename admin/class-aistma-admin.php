@@ -97,6 +97,7 @@ class AISTMA_Admin {
 		add_action( 'admin_menu', array( $this, 'aistma_add_admin_menu' ) );
 		add_action( 'admin_head-edit.php', array( $this, 'aistma_add_posts_page_button' ) );
 		add_action( 'wp_ajax_aistma_wizard_generate', array( $this, 'aistma_wizard_generate' ) );
+		add_action( 'wp_ajax_aistma_setup_plan', array( $this, 'aistma_setup_plan' ) );
 		add_action( 'wp_ajax_aistma_wizard_save', array( $this, 'aistma_wizard_save' ) );
 		add_action( 'wp_ajax_aistma_wizard_cancel',         array( $this, 'aistma_wizard_cancel' ) );
 		add_action( 'wp_ajax_aistma_generate_site_prompt', array( $this, 'aistma_generate_site_prompt' ) );
@@ -220,6 +221,8 @@ class AISTMA_Admin {
 			wp_localize_script( 'aistma-wizard-js', 'aistmaWizardL10n', array(
 				'showWizard' => AISTMA_Activation_Wizard::maybe_show_wizard() ? '1' : '0',
 				'generateNonce' => wp_create_nonce( 'aistma_wizard_generate_nonce' ),
+				'planNonce'     => wp_create_nonce( 'aistma_setup_plan_nonce' ),
+				'planUnknown'   => __( 'Your plan could not be checked right now.', 'ai-story-maker' ),
 				'saveNonce' => wp_create_nonce( 'aistma_wizard_save_nonce' ),
 				'dismissNonce' => wp_create_nonce( 'aistma_wizard_dismiss_nonce' ),
 				'weeklyNonce' => wp_create_nonce( 'aistma_confirm_weekly_nonce' ),
@@ -1608,6 +1611,37 @@ class AISTMA_Admin {
 	}
 
 	/**
+	 * AJAX handler: the plan line shown in setup. Loaded when setup opens, so
+	 * other admin pages never wait on the gateway.
+	 *
+	 * @return void
+	 */
+	public function aistma_setup_plan() {
+		if ( ! check_ajax_referer( 'aistma_setup_plan_nonce', 'nonce', false ) || ! current_user_can( 'edit_posts' ) ) {
+			wp_send_json_error();
+		}
+
+		$generator = new AISTMA_Story_Generator();
+		$info      = $generator->get_subscription_info();
+
+		if ( ! empty( $info['error'] ) ) {
+			$message = __( 'Your plan could not be checked right now.', 'ai-story-maker' );
+		} elseif ( empty( $info['valid'] ) ) {
+			$message = __( 'You have no active plan. The free plan is requested when you generate your first story.', 'ai-story-maker' );
+		} else {
+			$remaining = $generator->gateway_credits_remaining();
+			$name      = $info['package_name'] ?: __( 'Active plan', 'ai-story-maker' );
+			$message   = null === $remaining
+				/* translators: %s: plan name. */
+				? sprintf( __( 'Your plan: %s.', 'ai-story-maker' ), $name )
+				/* translators: 1: plan name, 2: remaining credits. */
+				: sprintf( __( 'Your plan: %1$s. Credits left: %2$d.', 'ai-story-maker' ), $name, $remaining );
+		}
+
+		wp_send_json_success( array( 'message' => $message ) );
+	}
+
+	/**
 	 * Social accounts that a newly published post will be shared to.
 	 *
 	 * @return array Labels such as "Facebook: Page name". Empty when nothing is shared.
@@ -1816,7 +1850,7 @@ class AISTMA_Admin {
 		}
 
 		// Check capabilities
-		if ( ! current_user_can( 'edit_posts' ) ) {
+		if ( ! current_user_can( 'manage_options' ) ) {
 			wp_send_json_error( array( 'message' => __( 'You do not have permission to perform this action.', 'ai-story-maker' ) ) );
 		}
 
