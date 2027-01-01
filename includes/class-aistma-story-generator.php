@@ -88,6 +88,8 @@ class AISTMA_Story_Generator {
 		$lock_key = 'aistma_generating_lock';
 		if ( ! $force && get_transient( $lock_key ) ) {
 			$instance->aistma_log_manager->log( 'info', 'Story generation skipped due to active lock.' );
+			// A scheduled event is used up even when its run is skipped.
+			$instance->check_schedule();
 			return array( 'success' => false, 'message' => 'Story generation is already in progress.' );
 		}
 		set_transient( $lock_key, true, 10 * MINUTE_IN_SECONDS );
@@ -106,12 +108,14 @@ class AISTMA_Story_Generator {
 					: 'No active plan or credits found. Please visit ' . AISTMA_PRICING_URL . ' to choose a plan.';
 				$instance->aistma_log_manager::log( 'error', $error_message );
 				delete_transient( $lock_key );
+				$instance->check_schedule();
 				return array( 'success' => false, 'message' => $error_message );
 			}
 		} catch ( \RuntimeException $e ) {
 			$error = $e->getMessage();
 			$instance->aistma_log_manager->log( 'error', $error );
 			delete_transient( $lock_key );
+			$instance->check_schedule();
 			return array( 'success' => false, 'message' => esc_html( $error ) );
 		}
 
@@ -129,12 +133,8 @@ class AISTMA_Story_Generator {
 		} finally {
 			// Always delete the lock, even if an error occurs.
 			delete_transient( $lock_key );
-			// Always schedule the next run after execution.
-			$n = absint( get_option( 'aistma_generate_story_cron', 0 ) );
-			if ( 0 !== $n ) {
-				$next_schedule = time() + $n * DAY_IN_SECONDS;
-				wp_schedule_single_event( $next_schedule, 'aistma_generate_story_event' );
-			}
+			// Always leave a next run scheduled.
+			$instance->check_schedule();
 		}
 	}
 
@@ -1514,8 +1514,7 @@ class AISTMA_Story_Generator {
 		$master_url = aistma_get_api_url();
 		// Get current domain with port if it exists
 		if ( empty( $domain ) ) {
-			$domain = sanitize_text_field( wp_unslash( $_SERVER['HTTP_HOST'] ?? '' ) );
-
+			$domain = aistma_get_site_domain();
 		}
 
 		// Get master URL from WordPress constant
