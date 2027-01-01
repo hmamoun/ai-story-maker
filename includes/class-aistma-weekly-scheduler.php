@@ -74,7 +74,8 @@ class AISTMA_Weekly_Scheduler {
 	 */
 	public static function handle_opt_in_again() {
 		$choice = isset( $_GET['aistma_weekly_again'] ) ? sanitize_key( wp_unslash( $_GET['aistma_weekly_again'] ) ) : '';
-		if ( ! $choice || ! current_user_can( 'edit_posts' ) || ! check_admin_referer( 'aistma_weekly_again' ) ) {
+		// Only administrators can stop a schedule, so only they can start one.
+		if ( ! $choice || ! current_user_can( 'manage_options' ) || ! check_admin_referer( 'aistma_weekly_again' ) ) {
 			return;
 		}
 
@@ -95,7 +96,7 @@ class AISTMA_Weekly_Scheduler {
 	public static function render_opt_in_again_notice() {
 		$screen = get_current_screen();
 		if ( ! $screen || ! in_array( $screen->id, array( 'plugins', 'dashboard', 'toplevel_page_aistma-settings' ), true )
-			|| ! current_user_can( 'edit_posts' ) || ! get_user_meta( get_current_user_id(), self::META_KEY_OLD_OPT_IN, true ) ) {
+			|| ! current_user_can( 'manage_options' ) || ! get_user_meta( get_current_user_id(), self::META_KEY_OLD_OPT_IN, true ) ) {
 			return;
 		}
 		$link = function ( $choice ) {

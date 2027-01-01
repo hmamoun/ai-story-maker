@@ -325,6 +325,16 @@ class AISTMA_Abilities {
 			);
 		}
 
+		if ( $enabled && ! current_user_can( 'manage_options' ) ) {
+			return array(
+				'success'         => false,
+				'enabled'         => false,
+				'prompt_id'       => null,
+				'next_generation' => null,
+				'message'         => __( 'manage_options capability required to start a weekly schedule.', 'ai-story-maker' ),
+			);
+		}
+
 		update_user_meta( $user_id, AISTMA_Weekly_Scheduler::META_KEY_WEEKLY_ENABLED, $enabled ? 1 : 0 );
 
 		if ( $enabled && ! empty( $prompt_id ) ) {
